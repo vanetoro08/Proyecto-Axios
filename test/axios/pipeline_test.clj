@@ -8,18 +8,22 @@
             [axios.validador.kethari :as val-kethari]
             [axios.validador.ozh :as val-ozh]
             [clojure.edn :as edn]
-            [clojure.test :refer [deftest is testing]]))
+            [clojure.test :refer [deftest is testing use-fixtures]]))
 
 (def pares
   (edn/read-string (slurp "test/recursos/pares.edn" :encoding "UTF-8")))
 
-(defn- pipeline-en-modo-stub?
-  "Detecta si las fases E1-E3 todavía devuelven el stub fijo de P01.
-  Mientras haya stubs, las pruebas end-to-end verifican P01; en cuanto E1-E3
-  se integren en `develop`, se ejecutan automáticamente todos los pares."
-  []
-  (let [r (pipeline/traducir "Queremos paz")]
-    (= "kom ulesh vinime ka" (get-in r [:traducciones :kethari :texto]))))
+(defn- bd-temporal [f]
+  (let [archivo (java.io.File/createTempFile "axios-pipeline" ".db")]
+    (.delete archivo)
+    (try
+      (binding [bd/*ruta-bd* (.getPath archivo)]
+        ;; Los pares incluyen decisiones respaldadas por las dos semanas.
+        (bd/cargar-archivo! "data/senales_semana2.txt" "2026-11-27")
+        (f))
+      (finally (.delete archivo)))))
+
+(use-fixtures :each bd-temporal)
 
 (deftest resultado-tiene-el-formato-del-contrato
   (let [r (pipeline/traducir "¿Cuando vendran ustedes?")]
@@ -62,17 +66,14 @@
             (str "Ozh esperado inválido en " id " ('" ozh "'): " (:errores ro)))))))
 
 (deftest pares-de-prueba
-  (let [pares-activos (if (pipeline-en-modo-stub?)
-                        (filter #(= "P01" (:id %)) pares)
-                        pares)]
-    (doseq [{:keys [id espanol kethari ozh]} pares-activos]
+    (doseq [{:keys [id espanol kethari ozh]} pares]
       (testing (str id ": " espanol)
         (let [r (pipeline/traducir espanol)]
           (if (and (nil? kethari) (nil? ozh))
             (is (= :rechazada (:estado r)))
             (do (is (= :aprobada (:estado r)))
                 (is (= kethari (get-in r [:traducciones :kethari :texto])))
-                (is (= ozh     (get-in r [:traducciones :ozh :texto]))))))))))
+                (is (= ozh     (get-in r [:traducciones :ozh :texto])))))))))
 
 (deftest ninguna-pregunta-se-pierde-cuando-una-fase-falla
   (let [antes (count (bd/historial))]
@@ -87,3 +88,18 @@
         (is (= :estructura-invalida (get-in r [:error :tipo])))
         (is (string? (:explicacion r)))
         (is (= (inc antes) (count (bd/historial))))))))
+
+(deftest una-lengua-fallida-no-borra-el-resultado-de-la-otra
+  (let [r (pipeline/traducir "¿Quieren nuestra tierra?")
+        h (last (bd/historial))]
+    (testing "Kethari falla tras semana 2, Ozh se calcula y nada se aprueba"
+      (is (= :rechazada (:estado r)))
+      (is (= :generador (get-in r [:error :fase])))
+      (is (= :palabra-desconocida (get-in r [:error :tipo])))
+      (is (false? (get-in r [:traducciones :kethari :valida?])))
+      (is (= "ʔalom mar shavi mak ʔenka" (get-in r [:traducciones :ozh :texto])))
+      (is (true? (get-in r [:traducciones :ozh :valida?]))))
+    (testing "el historial conserva el error y la traducción disponible"
+      (is (= :palabra-desconocida (get-in h [:traducciones :kethari :errores 0 :tipo])))
+      (is (= (get-in r [:traducciones :ozh :palabras])
+             (get-in h [:traducciones :ozh :palabras]))))))
