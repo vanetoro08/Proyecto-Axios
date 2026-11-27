@@ -4,6 +4,7 @@
   Cada número conserva el respaldo de todas las cifras que lo componen."
   (:require [axios.bd :as bd]
             [axios.errores :as errores]
+            [axios.generador.comun :as comun]
             [clojure.string :as str]))
 
 (def ^:private conceptos-cifras
@@ -70,6 +71,8 @@
        :concepto    :numero
        :fuente-id   (:fuente-id (first componentes))
        :fuentes-id  (vec (distinct (map :fuente-id componentes)))
+       :reglas      [(comun/token-regla lengua :numeros.base :base-numerica)
+                     (comun/token-regla lengua :numeros.separador :separador-numerico)]
        :componentes componentes})))
 
 (defn en-kethari
