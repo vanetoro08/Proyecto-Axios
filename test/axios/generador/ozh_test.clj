@@ -241,4 +241,3 @@
       (catch clojure.lang.ExceptionInfo e
         (is (= :generador (:fase (ex-data e))))
         (is (= :estructura-invalida (:tipo (ex-data e))))))))
-
