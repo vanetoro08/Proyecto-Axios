@@ -111,3 +111,14 @@
     (is (= :tierra (get-in error [:detalle :concepto]))))
   (sql! "DELETE FROM regla WHERE lengua = 'kethari' AND clave = 'particula.pregunta'")
   (is (= :regla-desconocida (:tipo (error-de #(traducir "¿Quieren paz?"))))))
+
+(deftest arbol-incompleto-no-se-traduce-como-una-oracion-valida
+  (let [base (arbol "Queremos paz")]
+    (doseq [invalido [(assoc base :sujeto nil)
+                      (assoc base :sujeto {})
+                      (assoc base :objeto {})
+                      (assoc base :tipo :pregunta-abierta)
+                      (assoc base :interrogativo {:concepto :cuando :rol :tiempo})]]
+      (let [error (error-de #(kethari/generar invalido))]
+        (is (= :generador (:fase error)))
+        (is (= :estructura-invalida (:tipo error)))))))

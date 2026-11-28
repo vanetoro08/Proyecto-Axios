@@ -50,7 +50,11 @@
 
 (defn- frase-nominal [frase tiempo reglas interrogada?]
   (case (:tipo frase)
-    nil []
+    nil (if (nil? frase)
+          []
+          (errores/error-de-fase :generador :estructura-invalida
+                                 "El árbol contiene una frase nominal sin tipo."
+                                 {:lengua :kethari :frase frase}))
     :pronombre [(comun/pronombre frase :kethari tiempo reglas)]
     :sustantivo (sustantivo frase tiempo reglas interrogada?)
     (errores/error-de-fase :generador :estructura-invalida
@@ -74,6 +78,14 @@
   En D-018, el grupo preguntado por cantidad se mueve junto al interrogativo
   y se retira de su posición normal para no escribirlo dos veces."
   [arbol]
+  (when-not (= (= :pregunta-abierta (:tipo arbol)) (some? (:interrogativo arbol)))
+    (errores/error-de-fase :generador :estructura-invalida
+                           "El interrogativo no corresponde al tipo de oración."
+                           (select-keys arbol [:tipo :interrogativo])))
+  (when (and (nil? (:sujeto arbol)) (not= :sujeto (get-in arbol [:interrogativo :rol])))
+    (errores/error-de-fase :generador :estructura-invalida
+                           "El árbol no tiene sujeto."
+                           {:lengua :kethari :arbol arbol}))
   (let [reglas (bd/reglas :kethari)
         {:keys [tipo interrogativo sujeto objeto]} arbol
         tiempo (get-in arbol [:verbo :tiempo])
