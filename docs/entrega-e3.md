@@ -55,6 +55,9 @@ EDN sin reemplazar las referencias léxicas existentes.
 
 ## Cómo revisar y comprobar
 
+Validación local del 2026-11-27: **121 pruebas y 866 aserciones, sin fallos ni errores**.
+La demostración también se ejecutó con éxito y conserva seis entradas en su BD temporal.
+
 ```powershell
 git diff origin/develop...HEAD --stat
 git diff origin/develop...HEAD -- src/axios/generador
@@ -66,6 +69,21 @@ Si el equipo añadió commits a `develop`, actualizar primero esa referencia y r
 los cambios concurrentes antes de integrar. El parche `E3-Axios.patch` corresponde
 al commit base indicado arriba; debe comprobarse con `git apply --check` sobre esa
 base antes de aplicarlo en otro checkout. El ZIP contiene el código completo.
+
+`E3-Axios.bundle` conserva los commits de E3 para importarlos en otra copia del
+repositorio. Con el archivo en la raíz de esa copia y el directorio de trabajo limpio:
+
+```powershell
+git fetch ./E3-Axios.bundle feature/PP-38-demo-e3:feature/PP-38-demo-e3
+git switch feature/PP-38-demo-e3
+git diff origin/develop...HEAD --stat
+clojure -X:test
+```
+
+La rama agrupa los commits de las tareas de E3 y sus ajustes de integración. El
+bundle requiere que la copia destino ya contenga el commit base indicado arriba;
+una clonación del repositorio original incluye ese historial. La importación local
+permite revisar y preparar el pull request conservando los commits.
 
 Antes de la sustentación, integrar el texto de la sección 9 y la declaración de IA
 en la memoria compartida, registrar las precisiones acordadas en la bitácora y
