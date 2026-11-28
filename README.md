@@ -38,6 +38,16 @@ clojure -M:run palabra vael en 2026-11-21
 clojure -X:test
 ```
 
+Para recorrer E3 con ejemplos y una BD temporal:
+
+```bash
+clojure -M:demo
+```
+
+La demostración compara las mismas preguntas antes y después de cargar la semana 2,
+muestra el árbol y las traducciones de un ejemplo con números, y conserva el rechazo
+de una lengua junto con el resultado de la otra. Ver [el recorrido explicado](docs/recorrido-e3.md).
+
 > **Estado actual:** los generadores y la conversión de números (PP-20 a PP-23) ya producen
 > traducciones desde el árbol intermedio. Consultan palabras, reglas y señales en la BD,
 > conservan su procedencia y reportan los equivalentes ausentes. La batería del pipeline
