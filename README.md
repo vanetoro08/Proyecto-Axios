@@ -38,11 +38,22 @@ clojure -M:run palabra vael en 2026-11-21
 clojure -X:test
 ```
 
-> **Estado actual:** ya funcionan con su implementación real el normalizador, el lexer, el
-> corrector, la morfología, el parser, los validadores y la base de datos. Los generadores de
-> Kethari y Ozh y la conversión de números todavía son *stubs* (PP-20 a PP-23): por ahora
-> cualquier pregunta aprobada da la traducción de "¿Cuándo vendrán ustedes?", con el formato
-> acordado en los [contratos entre fases](https://docs.google.com/document/d/12ZKKw4-0qtqQQiHC3ghMe7ijk7TvFg-91X0kjEhXxqs/edit).
+Para recorrer E3 con ejemplos y una BD temporal:
+
+```bash
+clojure -M:demo
+```
+
+La demostración compara las mismas preguntas antes y después de cargar la semana 2,
+muestra el árbol y las traducciones de un ejemplo con números, y conserva el rechazo
+de una lengua junto con el resultado de la otra. Ver [el recorrido explicado](docs/recorrido-e3.md).
+
+> **Estado actual:** los generadores y la conversión de números (PP-20 a PP-23) ya producen
+> traducciones desde el árbol intermedio. Consultan palabras, reglas y señales en la BD,
+> conservan su procedencia y reportan los equivalentes ausentes. La batería del pipeline
+> ejecuta siempre los 40 pares completos contra una BD temporal con las dos semanas.
+> Para reproducir las decisiones basadas en la semana 2 en la CLI, cargue primero ese archivo.
+> La [guía de E3](docs/e3.md) explica los algoritmos, las pruebas y las precisiones de integración.
 
 ## Estructura
 
@@ -54,6 +65,7 @@ clojure -X:test
 | `src/axios/morfologia.clj` | Raíz, persona, número y tiempo de los verbos | Luisa | PP-16 |
 | `src/axios/parser.clj` | Parser descendente recursivo → árbol intermedio | Nicolas | PP-17 a PP-19 |
 | `src/axios/generador/numeros.clj` | Números en Kethari y Ozh | Santiago | PP-20 |
+| `src/axios/generador/comun.clj` | Selección léxica, pronombres y procedencia | Santiago | PP-21 |
 | `src/axios/generador/kethari.clj` | Árbol → Kethari | Santiago | PP-21, PP-22 |
 | `src/axios/generador/ozh.clj` | Árbol → Ozh | Santiago | PP-21, PP-23 |
 | `src/axios/validador/kethari.clj` | Relee y valida Kethari | Jhojan | PP-25 |

@@ -113,3 +113,10 @@ CREATE TABLE IF NOT EXISTS traduccion_palabra (
   palabra_id    INTEGER NOT NULL REFERENCES palabra(id),
   orden         INTEGER NOT NULL
 );
+
+-- El respaldo completo conserva también números compuestos y reglas. La unión
+-- léxica anterior se mantiene para compatibilidad con el historial existente.
+CREATE TABLE IF NOT EXISTS traduccion_traza (
+  traduccion_id INTEGER PRIMARY KEY REFERENCES traduccion(id),
+  palabras      TEXT NOT NULL
+);

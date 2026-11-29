@@ -225,13 +225,24 @@
   "Forma vigente de un concepto en una lengua: {:forma \"kum\" :fuente-id 1 :palabra-id 37} o nil.
   Si hay varias formas (nosotros → anul y anir), devuelve la primera; el generador
   escoge entre ellas con las reglas nosotros.* (D-004)."
-  [concepto lengua]
-  (when-let [f (first (consultar "SELECT p.id AS palabra_id, p.forma, p.fuente_id
+  ([concepto lengua]
+   (palabra-en concepto lengua nil))
+  ([concepto lengua forma]
+   (when-let [f (first (apply consultar (str "SELECT p.id AS palabra_id, p.forma, p.fuente_id
                                   FROM palabra p JOIN concepto c ON c.id = p.concepto_id
                                   WHERE c.clave = ? AND p.lengua = ? AND p.vigente_hasta IS NULL
-                                  ORDER BY p.id"
-                                 (name concepto) (name lengua)))]
-    (select-keys f [:forma :fuente-id :palabra-id])))
+                                  " (when forma " AND p.forma = ?") " ORDER BY p.id")
+                                  (cond-> [(name concepto) (name lengua)] forma (conj forma))))]
+     (select-keys f [:forma :fuente-id :palabra-id]))))
+
+(defn regla-info
+  "Regla vigente con su fuente e identidad, para respaldar los tokens generados.
+  La API existente de reglas conserva su formato; esta consulta añade procedencia."
+  [lengua clave]
+  (first (consultar "SELECT id AS regla_id, valor, fuente_id FROM regla
+                    WHERE lengua = ? AND clave = ? AND vigente_hasta IS NULL
+                    ORDER BY id DESC"
+                   (name lengua) (name clave))))
 
 (defn reglas
   "Mapa de reglas vigentes de una lengua (:kethari u :ozh).
@@ -291,12 +302,25 @@
          (let [tid (ejecutar-en! c "INSERT INTO traduccion (pregunta_id, lengua, texto, valida, errores)
                                     VALUES (?, ?, ?, ?, ?)"
                                  id (name lengua) texto (if valida? 1 0) (edn errores))]
+           (ejecutar-en! c "INSERT INTO traduccion_traza (traduccion_id, palabras) VALUES (?, ?)"
+                         tid (edn (vec palabras)))
            (doseq [[orden p] (map-indexed vector palabras)]
              (when-let [pid (id-de-palabra c lengua p)]
                (ejecutar-en! c "INSERT INTO traduccion_palabra (traduccion_id, palabra_id, orden)
                                 VALUES (?, ?, ?)"
                              tid pid orden)))))
        id))))
+
+(defn- palabras-de [c traduccion-id]
+  (if-let [traza (first (consultar-en c "SELECT palabras FROM traduccion_traza
+                                       WHERE traduccion_id = ?" traduccion-id))]
+    (leer-edn (:palabras traza))
+    ;; Las traducciones anteriores a E3 solo tienen referencias léxicas.
+    (vec (consultar-en c "SELECT p.forma, co.clave AS concepto, p.fuente_id
+                         FROM traduccion_palabra tp
+                         JOIN palabra p ON p.id = tp.palabra_id
+                         JOIN concepto co ON co.id = p.concepto_id
+                         WHERE tp.traduccion_id = ? ORDER BY tp.orden" traduccion-id))))
 
 (defn- traducciones-de [c pregunta-id]
   (into {}
@@ -306,12 +330,7 @@
            {:texto    (:texto t)
             :valida?  (= 1 (:valida t))
             :errores  (or (leer-edn (:errores t)) [])
-            :palabras (vec (consultar-en c "SELECT p.forma, co.clave AS concepto, p.fuente_id
-                                            FROM traduccion_palabra tp
-                                            JOIN palabra p ON p.id = tp.palabra_id
-                                            JOIN concepto co ON co.id = p.concepto_id
-                                            WHERE tp.traduccion_id = ? ORDER BY tp.orden"
-                                         (:id t)))}])))
+            :palabras (palabras-de c (:id t))}])))
 
 (defn historial
   "Preguntas registradas, de la más antigua a la más reciente. Con fecha

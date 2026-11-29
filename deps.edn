@@ -12,6 +12,11 @@
          :jvm-opts  ["-Dfile.encoding=UTF-8" "-Dstdout.encoding=UTF-8" "-Dstderr.encoding=UTF-8"
                      "--enable-native-access=ALL-UNNAMED"]}
 
+  ;; Demostración guiada con BD temporal: clojure -M:demo
+  :demo {:main-opts ["scripts/demo_e3.clj"]
+         :jvm-opts ["-Dfile.encoding=UTF-8" "-Dstdout.encoding=UTF-8" "-Dstderr.encoding=UTF-8"
+                    "--enable-native-access=ALL-UNNAMED"]}
+
   :test {:extra-paths ["test"]
          :jvm-opts    ["-Dfile.encoding=UTF-8" "--enable-native-access=ALL-UNNAMED"]
          :extra-deps  {io.github.cognitect-labs/test-runner

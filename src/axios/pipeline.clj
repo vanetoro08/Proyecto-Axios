@@ -20,11 +20,16 @@
             [axios.validador.ozh :as val-ozh]))
 
 (defn- traducir-y-validar
-  "Genera una lengua y la vuelve a leer con su validador."
+  "Genera y valida una lengua; un fallo no impide intentar la otra (D-009)."
   [generar validar arbol]
-  (let [{:keys [texto palabras]} (generar arbol)
-        {:keys [valida? errores]} (validar texto)]
-    {:texto texto :palabras palabras :valida? valida? :errores errores}))
+  (try
+    (let [{:keys [texto palabras]} (generar arbol)
+          {:keys [valida? errores]} (validar texto)]
+      {:texto texto :palabras palabras :valida? valida? :errores errores})
+    (catch Exception e
+      (let [error (errores/extraer-error e)]
+        {:texto nil :palabras [] :valida? false :error error
+         :errores [error]}))))
 
 (defn- ejecutar-fases
   "Corre todas las fases. Cada una deja su salida en `parcial` apenas termina,
@@ -46,11 +51,13 @@
         _           (vswap! parcial assoc-in [:traducciones :kethari] kethari)
         ozh         (traducir-y-validar gen-ozh/generar val-ozh/validar arbol)
         _           (vswap! parcial assoc-in [:traducciones :ozh] ozh)
-        ambas-ok?   (and (:valida? kethari) (:valida? ozh))]
-    (assoc @parcial
+        ambas-ok?   (and (:valida? kethari) (:valida? ozh))
+        error       (or (:error kethari) (:error ozh))]
+    (cond-> (assoc @parcial
            :estado      (if ambas-ok? :aprobada :rechazada)
            :explicacion (when-not ambas-ok?
-                          (errores/explicar-rechazo-validadores kethari ozh)))))
+                          (errores/explicar-rechazo-validadores kethari ozh)))
+      error (assoc :error error))))
 
 (defn traducir
   "Traduce una pregunta en español a Kethari y Ozh y la registra SIEMPRE,
