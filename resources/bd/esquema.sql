@@ -119,3 +119,23 @@ CREATE TABLE IF NOT EXISTS traduccion_palabra (
 CREATE TABLE IF NOT EXISTS traduccion_traza (
   traduccion_id INTEGER PRIMARY KEY REFERENCES traduccion(id),
   palabras      TEXT NOT NULL
+);
+
+-- Palabras del español que no tienen traducción en el manual (D-028). Solo sirven
+-- para que el corrector no las cambie por una palabra del léxico.
+CREATE TABLE IF NOT EXISTS espanol_sin_traduccion (
+  id        INTEGER PRIMARY KEY,
+  forma     TEXT NOT NULL UNIQUE,
+  fuente_id INTEGER NOT NULL REFERENCES fuente(id)
+);
+
+-- Palabras de los números en español, para que el normalizador convierta
+-- "dos mil quince" en 2015 sin tener el léxico en el código (D-029).
+-- tipo: 'valor' (cero..novecientos), 'mil' (multiplica por 1000), 'conector' ("y").
+CREATE TABLE IF NOT EXISTS numero_es (
+  id        INTEGER PRIMARY KEY,
+  forma     TEXT NOT NULL UNIQUE,
+  valor     INTEGER,
+  tipo      TEXT NOT NULL CHECK (tipo IN ('valor','mil','conector')),
+  fuente_id INTEGER NOT NULL REFERENCES fuente(id)
+);

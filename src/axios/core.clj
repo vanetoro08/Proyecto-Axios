@@ -3,7 +3,7 @@
   Responsable: Vanessa (PP-34 órdenes, PP-35 modo traza).
 
   Uso:
-    clojure -M:run traducir \"<pregunta>\" [--traza]
+    clojure -M:run traducir [\"<pregunta>\"] [--traza]   (sin pregunta, la pide)
     clojure -M:run cargar <archivo>
     clojure -M:run historial [desde <fecha>]
     clojure -M:run palabra <término> [en <fecha>]"
@@ -13,7 +13,7 @@
 
 (def ^:private uso
   (str "Órdenes:\n"
-       "  traducir \"<pregunta>\" [--traza]\n"
+       "  traducir [\"<pregunta>\"] [--traza]   (sin pregunta, el programa la pide)\n"
        "  cargar <archivo>\n"
        "  historial [desde <fecha>]\n"
        "  palabra <término> [en <fecha>]"))
@@ -26,6 +26,9 @@
   "En qué paso de la traza se detiene cada fase cuando falla."
   {:normalizador 1 :lexer 2 :corrector 3 :morfologia 4 :parser 5
    :generador 6 :validador-kethari 6 :validador-ozh 6 :pipeline 6})
+
+(defn- mensajes [errores]
+  (apply str (interpose "; " (keep :mensaje errores))))
 
 (defn- persona-texto [persona numero]
   (str persona ".ª persona " (name numero)))
@@ -118,26 +121,50 @@
       (titulo 6 "Generadores y validadores")
       (doseq [[lengua nombre] [[:kethari "Kethari"] [:ozh "Ozh"]]
               :let [{:keys [texto palabras valida? errores]} (get traducciones lengua)]
-              :when texto]
-        (println (str "  " nombre ": " texto))
-        (println (str "    Palabras:  "
-                      (apply str (interpose ", " (for [p palabras]
-                                                   (str (:forma p)
-                                                        (when-let [c (:concepto p)] (str " (" (name c) ")"))
-                                                        " [fuente " (:fuente-id p) "]"))))))
-        (println (str "    Validador: " (if valida?
-                                           "la reconoce como válida"
-                                           (str "no la reconoce: "
-                                                (apply str (interpose "; " (map :mensaje errores))))))))
+              :when (or texto (seq errores))]
+        (if (nil? texto)
+          (println (str "  " nombre ": no se pudo generar: " (mensajes errores)))
+          (do
+            (println (str "  " nombre ": " texto))
+            (println (str "    Palabras:  "
+                          (apply str (interpose ", " (for [p palabras]
+                                                       (str (:forma p)
+                                                            (when-let [c (:concepto p)] (str " (" (name c) ")"))
+                                                            " [fuente " (:fuente-id p) "]"))))))
+            (println (str "    Validador: " (if valida?
+                                               "la reconoce como válida"
+                                               (str "no la reconoce: " (mensajes errores))))))))
       (fallo 6))
     (println)))
 
+(defn- mostrar-correcciones
+  "Lo que cambió el corrector, para que el funcionario lo vea antes de que se
+  transmita (D-022, D-028). Sale en traducir y en historial."
+  [correcciones sangria]
+  (doseq [{:keys [original corregida distancia]} correcciones]
+    (println (str sangria "Corrección: '" original "' → '" corregida "' (distancia " distancia ")"))))
+
+(defn- mostrar-no-enviadas
+  "En una pregunta rechazada, lo que se habría enviado en cada lengua y por qué
+  no salió (D-009). Si falló antes de los generadores, no hay nada que mostrar."
+  [traducciones sangria]
+  (doseq [[lengua nombre] [[:kethari "Kethari"] [:ozh "Ozh"]]
+          :let [{:keys [texto valida? errores]} (get traducciones lengua)]
+          :when (or texto (seq errores))]
+    (println (str sangria
+                  (cond
+                    (nil? texto) (str nombre ": no se pudo generar (el motivo está en la explicación).")
+                    valida?      (str nombre " (no se envió): " texto)
+                    :else        (str nombre " (no pasó el validador): " texto ". " (mensajes errores)))))))
+
 (defn- mostrar-resultado [r]
   (println "Pregunta:" (:original r))
+  (mostrar-correcciones (:correcciones r) "")
   (if (= :aprobada (:estado r))
     (do (println "Kethari: " (get-in r [:traducciones :kethari :texto]))
         (println "Ozh:     " (get-in r [:traducciones :ozh :texto])))
-    (println "No se transmite:" (:explicacion r)))
+    (do (println "No se transmite:" (:explicacion r))
+        (mostrar-no-enviadas (:traducciones r) "  ")))
   (doseq [aviso (:avisos r)]
     (println "Aviso:" aviso))
   (println "Registrada con id" (:id r)))
@@ -168,10 +195,12 @@
       (doseq [r preguntas]
         (println (str "#" (:id r) "  " (:fecha r) "  " (name (:estado r))))
         (println "  Pregunta:" (:original r))
+        (mostrar-correcciones (:correcciones r) "  ")
         (if (= :aprobada (:estado r))
           (do (println "  Kethari: " (get-in r [:traducciones :kethari :texto]))
               (println "  Ozh:     " (get-in r [:traducciones :ozh :texto])))
-          (println "  No se transmitió:" (:explicacion r)))
+          (do (println "  No se transmitió:" (:explicacion r))
+              (mostrar-no-enviadas (:traducciones r) "    ")))
         (doseq [aviso (:avisos r)]
           (println "  Aviso:" aviso))))))
 
@@ -202,12 +231,23 @@
       (catch clojure.lang.ExceptionInfo e
         (println (ex-message e))))))
 
+(defn- leer-pregunta
+  "Pide la pregunta en la consola. Sirve cuando la consola daña las tildes, la ñ
+  o los signos ¿ ¡ al pasarlos como argumento: escrita aquí, llega completa."
+  []
+  (print "Escriba la pregunta: ")
+  (flush)
+  (or (read-line) ""))
+
 (defn ejecutar
   "Interpreta los argumentos y ejecuta la orden. Separado de -main para poder probarlo."
   [args]
   (let [[orden & resto] args]
     (case orden
-      "traducir"  (let [[pregunta & opciones] resto
+      "traducir"  (let [[pregunta opciones] (if (= "--traza" (first resto))
+                                              [nil resto]
+                                              [(first resto) (rest resto)])
+                        pregunta (or pregunta (leer-pregunta))
                         r (pipeline/traducir pregunta)]
                     (when (some #{"--traza"} opciones) (mostrar-traza r))
                     (mostrar-resultado r))
