@@ -46,6 +46,12 @@
         ;; (D-015) y los del parser (D-006, D-010, D-017, D-023).
         _           (anotar :avisos (vec (keep #(get-in % [:verbo :aviso]) analizados)))
         arbol       (anotar :arbol (parser/analizar analizados))
+        ;; Un aviso de la morfología ("en presente", D-015) sobra si el parser
+        ;; fijó otro tiempo, como con "antes" (D-031).
+        _           (anotar :avisos (vec (keep #(when (= (get-in % [:verbo :tiempo])
+                                                          (get-in arbol [:verbo :tiempo]))
+                                                  (get-in % [:verbo :aviso]))
+                                               analizados)))
         _           (vswap! parcial update :avisos into (:avisos arbol))
         kethari     (traducir-y-validar gen-kethari/generar val-kethari/validar arbol)
         _           (vswap! parcial assoc-in [:traducciones :kethari] kethari)

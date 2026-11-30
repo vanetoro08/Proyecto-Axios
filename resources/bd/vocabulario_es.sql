@@ -376,3 +376,19 @@ INSERT INTO palabra (concepto_id, lengua, forma, fuente_id, vigente_desde) VALUE
 INSERT INTO palabra (concepto_id, lengua, forma, fuente_id, vigente_desde) VALUES ((SELECT id FROM concepto WHERE clave = 'lo'), 'es', 'lo', 7, '2026-11-24');
 INSERT INTO palabra (concepto_id, lengua, forma, fuente_id, vigente_desde) VALUES ((SELECT id FROM concepto WHERE clave = 'le'), 'es', 'le', 7, '2026-11-24');
 INSERT INTO palabra (concepto_id, lengua, forma, fuente_id, vigente_desde) VALUES ((SELECT id FROM concepto WHERE clave = 'les'), 'es', 'les', 7, '2026-11-24');
+
+-- "antes" marca el pasado (D-031): la regla 3 de Ozh dice "ʔoka (antes)" y el
+-- decodificador traduce ʔoka como "Antes" (días 1 y 8). No tiene palabra propia
+-- en ninguna de las dos lenguas: el tiempo lo ponen ʔoka y -ok.
+INSERT INTO concepto (clave, categoria) VALUES ('antes', 'marca-pasado');
+INSERT INTO palabra (concepto_id, lengua, forma, fuente_id, vigente_desde) VALUES ((SELECT id FROM concepto WHERE clave = 'antes'), 'es', 'antes', 7, '2026-11-30');
+
+-- "ninguno" y sus formas (D-032): después de un verbo negado se absorbe en la
+-- negación, como en la señal del día 4 ("No vimos ninguna nave" → ne ʔim zi ʔenka gor).
+-- En cualquier otro lugar no tiene equivalente (D-014).
+INSERT INTO concepto (clave, categoria) VALUES ('ninguno', 'negativo');
+INSERT INTO palabra (concepto_id, lengua, forma, fuente_id, vigente_desde) VALUES ((SELECT id FROM concepto WHERE clave = 'ninguno'), 'es', 'ninguno', 7, '2026-11-30');
+INSERT INTO palabra (concepto_id, lengua, forma, fuente_id, vigente_desde) VALUES ((SELECT id FROM concepto WHERE clave = 'ninguno'), 'es', 'ninguna', 7, '2026-11-30');
+INSERT INTO palabra (concepto_id, lengua, forma, fuente_id, vigente_desde) VALUES ((SELECT id FROM concepto WHERE clave = 'ninguno'), 'es', 'ningun', 7, '2026-11-30');
+INSERT INTO palabra (concepto_id, lengua, forma, fuente_id, vigente_desde) VALUES ((SELECT id FROM concepto WHERE clave = 'ninguno'), 'es', 'ningunos', 7, '2026-11-30');
+INSERT INTO palabra (concepto_id, lengua, forma, fuente_id, vigente_desde) VALUES ((SELECT id FROM concepto WHERE clave = 'ninguno'), 'es', 'ningunas', 7, '2026-11-30');
