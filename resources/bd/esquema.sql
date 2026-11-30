@@ -139,3 +139,14 @@ CREATE TABLE IF NOT EXISTS numero_es (
   tipo      TEXT NOT NULL CHECK (tipo IN ('valor','mil','conector')),
   fuente_id INTEGER NOT NULL REFERENCES fuente(id)
 );
+
+-- Palabras de una señal que no están en el manual (D-030). Se guardan sin
+-- significado: no se deduce de la salida del decodificador. La orden cargar las
+-- reporta y la orden palabra las muestra.
+CREATE TABLE IF NOT EXISTS senal_palabra_desconocida (
+  id       INTEGER PRIMARY KEY,
+  senal_id INTEGER NOT NULL REFERENCES senal(id),
+  lengua   TEXT NOT NULL CHECK (lengua IN ('kethari','ozh')),
+  forma    TEXT NOT NULL,
+  UNIQUE (senal_id, forma)
+);

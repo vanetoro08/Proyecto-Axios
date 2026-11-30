@@ -132,3 +132,14 @@
     (let [salida (with-in-str "¿Cuándo vendrán ustedes?\n" (salida-de "traducir" "--traza"))]
       (is (str/includes? salida "1. Normalizador"))
       (is (str/includes? salida "kom ulesh vinime ka")))))
+
+(deftest avisa-si-la-consola-dano-la-pregunta
+  (testing "con '?' entre letras, como llega desde una consola mal configurada"
+    (is (str/includes? (salida-de "traducir" "?Cu?ndo vendr?n ustedes?")
+                       "Ojo: la consola dañó las tildes")))
+  (testing "con el carácter de reemplazo"
+    (is (str/includes? (salida-de "traducir" "\uFFFDCu\uFFFDndo vienen?")
+                       "Ojo: la consola dañó las tildes")))
+  (testing "una pregunta normal no avisa"
+    (is (not (str/includes? (salida-de "traducir" "¿Cuándo vendrán ustedes?")
+                            "Ojo:")))))
