@@ -10,7 +10,8 @@
   Decisiones que aplica: D-006 (sin signos), D-010 (sujeto omitido y \"su\"),
   D-011 (un/una), D-014 (palabras sin equivalente), D-015 y D-023 (verbos con dos
   lecturas), D-017 (pronombres de objeto), D-018 (cuántos), D-020 (sujeto u
-  objeto después del verbo) y D-021 (comas y exclamaciones).
+  objeto después del verbo), D-021 (comas y exclamaciones), D-031 (\"antes\"
+  marca el pasado) y D-032 (\"ninguno\" después de un verbo negado).
 
   Aquí no hay vocabulario: las palabras y sus categorías vienen de la
   morfología, y la lista de verbos sin objeto viene de la BD. Los mapas de
@@ -155,6 +156,7 @@
     :preposicion   (not (preposiciones-aceptadas (:concepto t)))
     :interrogativo (not (rol-interrogativo (:concepto t)))
     :clitico       (not (persona-clitico (:concepto t)))
+    :negativo      true          ; el que queda no está después de un verbo negado (D-032)
     false))
 
 (defn- revisar-palabras!
@@ -168,6 +170,23 @@
                                 malas)))
      {:palabras (mapv #(select-keys % [:lexema :pos]) malas)
       :pos      (:pos (first malas))})))
+
+(defn- ninguno-absorbible?
+  "\"ninguno/a\" después de un verbo negado y antes de un sustantivo se absorbe
+  en la negación, como en la señal del día 4: \"No vimos ninguna nave\" →
+  ne ʔim zi ʔenka gor (D-032). Antes del verbo (\"Ninguna nave llegó\") niega
+  sin \"no\" y no se puede quitar sin cambiar el sentido."
+  [ts i]
+  (let [previos (subvec ts 0 i)
+        neg     (first (keep-indexed #(when (cat? %2 :negacion) %1) previos))]
+    (and neg
+         (some verbo? (subvec previos neg))
+         (inicia-sustantivo? (tok ts (inc i))))))
+
+(defn- absorber-ninguno [ts]
+  (vec (keep-indexed (fn [i t]
+                       (when-not (and (cat? t :negativo) (ninguno-absorbible? ts i)) t))
+                     ts)))
 
 ;; ---------------------------------------------------------------------------
 ;; Frases nominales
@@ -314,14 +333,17 @@
       [out i])))
 
 (defn- predicado
-  "<predicado> ::= [ <sujeto> ] <grupo-verbal> <complementos>"
+  "<predicado> ::= [ \"antes\" ] [ <sujeto> ] <grupo-verbal> <complementos>
+  \"antes\" marca el pasado (D-031)."
   [ts i]
-  (let [[sujeto i] (if (and (inicia-frase-nominal? ts i) (not (clitico? ts i)))
+  (let [antes      (when (cat? (tok ts i) :marca-pasado) (tok ts i))
+        i          (if antes (inc i) i)
+        [sujeto i] (if (and (inicia-frase-nominal? ts i) (not (clitico? ts i)))
                      (frase-nominal ts i)
                      [nil i])
         [gv i] (grupo-verbal ts i)
         [comps i] (complementos ts i)]
-    [(assoc gv :sujeto sujeto :complementos comps) i]))
+    [(assoc gv :sujeto sujeto :complementos comps :antes antes) i]))
 
 ;; ---------------------------------------------------------------------------
 ;; Papeles, sujeto deducido y avisos
@@ -416,6 +438,28 @@
        :aviso  (when-not escrito?
                  (str "Se interpretó '" (:lexema verbo) "' en presente, con sujeto 'yo' (D-023)."))})))
 
+(defn- con-antes
+  "\"antes\" fija el pasado (D-031). Si el verbo ya está en pasado, no cambia
+  nada. Si es un -amos que también se lee en pasado (D-015), se usa el pasado y
+  ya no hace falta el aviso. Si el verbo queda en presente o en futuro, la
+  oración se contradice y se rechaza."
+  [antes verbo tiempo aviso]
+  (let [{:keys [persona numero alternativa]} (:verbo verbo)]
+    (cond
+      (= :pasado tiempo)
+      [tiempo aviso]
+
+      (and (= :pasado (:tiempo alternativa))
+           (= [persona numero] [(:persona alternativa) (:numero alternativa)]))
+      [:pasado nil]
+
+      :else
+      (errores/error-de-fase
+       :parser :estructura-invalida
+       (str "'" (:lexema antes) "' indica pasado, pero '" (:lexema verbo)
+            "' está en " (name tiempo) " (D-031).")
+       {:pos (:pos antes)}))))
+
 (defn- resolver-su
   "\"su/sus\": en preguntas → de ustedes; en afirmaciones → de ellos (D-010)."
   [frase pregunta? avisos]
@@ -473,6 +517,9 @@
           (let [{:keys [sujeto aviso]} (deducir-sujeto verbo pregunta?)]
             [sujeto (cond-> avisos aviso (conj aviso)) (persona-de sujeto)]))
         {:keys [tiempo aviso]} (resolver-tiempo verbo persona-sujeto (some? (:sujeto papeles)))
+        [tiempo aviso] (if-let [antes (:antes pred)]
+                         (con-antes antes verbo tiempo aviso)
+                         [tiempo aviso])
         avisos (cond-> avisos aviso (conj aviso))
         objeto (:objeto papeles)
         avisos (cond-> avisos
@@ -533,7 +580,7 @@
   (contratos.md, sección 6), con :avisos para lo que se interpretó.
   Si no cumplen la gramática, lanza un error de fase :parser."
   [tokens]
-  (let [ts (quitar-comas tokens)]
+  (let [ts (absorber-ninguno (quitar-comas tokens))]
     (when (empty? ts)
       (errores/error-de-fase :parser :estructura-invalida "La oración está vacía." {}))
     (revisar-palabras! ts)
