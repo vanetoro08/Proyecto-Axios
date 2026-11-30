@@ -134,38 +134,6 @@
                      :tiempo      :futuro
                      :perifrasis? true}}))))
 
-(defn- sin-plural
-  "Las formas en singular que podría tener una palabra en plural."
-  [palabra]
-  (for [quitar ["es" "s"]
-        :when (and (str/ends-with? palabra quitar) (> (count palabra) (count quitar)))]
-    (subs palabra 0 (- (count palabra) (count quitar)))))
-
-(defn- expresion
-  "Dos palabras que la BD guarda juntas como un solo sustantivo, como
-  \"territorio reclamado\" (D-005), en singular o en plural. Las expresiones
-  salen de la tabla palabra, no del código (D-029)."
-  [t1 t2]
-  (when (= :palabra (:tipo t1) (:tipo t2))
-    (let [l1 (:lexema t1)
-          l2 (:lexema t2)
-          sustantivo (fn [forma]
-                       (let [info (bd/buscar-es forma)]
-                         (when (= :sustantivo (:categoria info)) info)))
-          singular-info (sustantivo (str l1 " " l2))
-          plural-info   (when-not singular-info
-                          (first (for [s1 (sin-plural l1)
-                                       s2 (sin-plural l2)
-                                       :let [info (sustantivo (str s1 " " s2))]
-                                       :when info]
-                                   info)))]
-      (when-let [info (or singular-info plural-info)]
-        {:tipo      :palabra
-         :lexema    (str l1 " " l2)
-         :pos       {:inicio (get-in t1 [:pos :inicio]) :fin (get-in t2 [:pos :fin])}
-         :categoria :sustantivo
-         :concepto  (:concepto info)
-         :plural?   (some? plural-info)}))))
 
 ;; ---------------------------------------------------------------------------
 ;; Punto de entrada
@@ -192,7 +160,6 @@
         (let [[t1 t2 t3] ts]
           (if-let [p (and t3 (perifrasis t1 t2 t3))]
             (recur (drop 3 ts) (conj out p))
-            (if-let [tr (and t2 (expresion t1 t2))]
               (recur (drop 2 ts) (conj out tr))
               (recur (rest ts)
                      (conj out (if (= :palabra (:tipo t1))

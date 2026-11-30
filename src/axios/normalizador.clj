@@ -23,29 +23,10 @@
 ;; 2. Números en letras → cifras (hasta 9.999)
 ;; ---------------------------------------------------------------------------
 
-(def ^:private maximo 9999)
-
-;; Las palabras de los números (cero..novecientos, "mil" y la "y") están en la
-;; tabla numero_es de la BD, no en el código (D-029). `nums` es lo que devuelve
-;; (bd/numeros-es): {"quince" {:valor 15 :tipo :valor} ...}.
 
 (defn- tipo-de [nums palabra] (:tipo (get nums palabra)))
-
-(defn- numerico? [nums palabra]
-  (contains? nums palabra))
-
 (defn- conector? [nums palabra]
   (= :conector (tipo-de nums palabra)))
-
-(defn- numero-en-letras->valor
-  "\"dos mil quince\" → 2015. \"mil\" solo vale 1000."
-  [nums palabras]
-  (loop [palabras palabras total 0 actual 0]
-    (if-let [p (first palabras)]
-      (case (tipo-de nums p)
-        :mil      (recur (rest palabras) (+ total (* (:valor (get nums p)) (if (zero? actual) 1 actual))) 0)
-        :conector (recur (rest palabras) total actual)
-        (recur (rest palabras) total (+ actual (:valor (get nums p)))))
       (+ total actual))))
 
 ;; Los signos pueden ir pegados a una palabra: "¿quince", "quince." o "quince?".
@@ -65,13 +46,6 @@
 (defn- grupo->palabras
   "Convierte un grupo de palabras numéricas en cifras. Una \"y\" al inicio o al
   final del grupo no es parte del número (\"paz y agua\", \"agua y dos naves\")."
-  [nums {:keys [pre nucleos suf]}]
-  (let [y?     (partial conector? nums)
-        inicio (take-while y? nucleos)
-        resto  (drop-while y? nucleos)
-        final  (take-while y? (reverse resto))
-        medio  (drop-last (count final) resto)
-        valor  (when (seq medio) (numero-en-letras->valor nums medio))]
     (when (and valor (> valor maximo))
       (errores/error-de-fase :normalizador :numero-fuera-de-rango
                              (str "Solo se aceptan cantidades hasta 9.999 (llegó " valor ").")
@@ -82,12 +56,6 @@
           (update (dec (count palabras)) #(str % suf))))))
 
 (defn- reemplazar-numeros-en-texto [texto]
-  (let [nums   (bd/numeros-es)
-        partes (map partir-signos (remove str/blank? (str/split texto #"\s+")))
-        cerrar (fn [res grupo] (if grupo (into res (grupo->palabras nums grupo)) res))]
-    (loop [partes partes, res [], grupo nil]
-      (if-let [[pre nucleo suf] (first partes)]
-        (if (numerico? nums nucleo)
           ;; Sigue el mismo número si no hay un signo entre las dos palabras
           (if (and grupo (str/blank? pre) (str/blank? (:suf grupo)))
             (recur (rest partes) res (-> grupo (update :nucleos conj nucleo) (assoc :suf suf)))
