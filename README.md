@@ -19,6 +19,10 @@ clojure -M:run traducir "¿Cuándo vendrán ustedes?"
 # Ver la salida de cada fase (modo traza)
 clojure -M:run traducir "¿Cuándo vendrán ustedes?" --traza
 
+# Sin la pregunta, el programa la pide y se escribe en la consola
+clojure -M:run traducir
+clojure -M:run traducir --traza
+
 # Cargar un archivo de señales o una corrección del manual (sin recompilar).
 # La semana 1 ya entra sola al crear la BD (bitácora D-025).
 clojure -M:run cargar data/senales_semana2.txt
@@ -31,6 +35,25 @@ clojure -M:run historial desde 2026-11-21
 clojure -M:run palabra vael
 clojure -M:run palabra vael en 2026-11-21
 ```
+
+La base de datos (`axios.db`) se crea sola la primera vez que se usa el programa, con los
+scripts de `resources/bd/` y las señales de la semana 1. Si se actualiza el código, hay que
+borrarla para que se cree de nuevo con las tablas nuevas:
+
+```bash
+rm axios.db                                        # Linux o macOS
+Remove-Item axios.db -ErrorAction SilentlyContinue  # Windows (PowerShell)
+```
+
+### Tildes, ñ y signos en la consola
+
+Si la consola daña las tildes o los signos de la pregunta (llega `?Cu?ndo` en vez de
+`¿Cuándo`), el lexer la rechaza por carácter inválido. Hay dos salidas:
+
+- Escribir `clojure -M:run traducir` sin la pregunta y escribirla cuando el programa la pida.
+- Preparar la consola antes de usar el programa. En Windows (PowerShell):
+  `chcp 65001` y `[Console]::InputEncoding = [Console]::OutputEncoding = [System.Text.Encoding]::UTF8`.
+  En Linux: `export LANG=C.UTF-8`.
 
 ## Cómo correr las pruebas
 
@@ -74,6 +97,12 @@ de una lengua junto con el resultado de la otra. Ver [el recorrido explicado](do
 | `src/axios/bd.clj` | SQLite: léxico, reglas, señales, historial, versiones | Vanessa | PP-29 a PP-33 |
 | `src/axios/core.clj` | Línea de comandos y modo traza | Vanessa | PP-34, PP-35 |
 | `src/axios/pipeline.clj` | Conecta todas las fases | Todos (lidera Nicolas) | PP-36 |
+| `resources/bd/esquema.sql` | Tablas de la BD | Vanessa | PP-29 |
+| `resources/bd/manual_v07.sql` | Léxico y reglas del manual v0.7 | Vanessa | PP-29, PP-21 |
+| `resources/bd/morfologia.sql` | Terminaciones, irregulares y verbos sin objeto del español | Luisa, Vanessa | PP-16, PP-29 |
+| `resources/bd/vocabulario_es.sql` | Vocabulario español | Luisa | PP-14 |
+| `resources/bd/sin_traduccion.sql` | Palabras del español sin traducción que el corrector no cambia (D-028) | Vanessa | PP-42 |
+| `resources/bd/numeros_es.sql` | Números en letras del español (D-029) | Vanessa | PP-43 |
 | `test/` | Pruebas automáticas y pares de prueba | Jhojan | PP-24 |
 | `data/senales_semana1.txt` | Señales de la semana 1 (formato de Axios, D-002). Se cargan al crear la BD (D-025) | Vanessa | PP-41 |
 | `data/senales_semana2.txt` | Señales de la semana 2 y la corrección de *teka*. Entran con `cargar` | — | — |

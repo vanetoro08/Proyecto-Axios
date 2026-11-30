@@ -86,3 +86,49 @@
         (is (= :error-interno (get-in r [:error :tipo])))
         (is (pos? (:id r)))
         (is (= :rechazada (:estado (last (bd/historial)))))))))
+
+;; ---------------------------------------------------------------------------
+;; Correcciones, traducciones no enviadas y pregunta escrita en la consola (PP-44)
+;; ---------------------------------------------------------------------------
+
+(defn- salida-de [& args]
+  (with-out-str (core/ejecutar (vec args))))
+
+(deftest traducir-muestra-las-correcciones
+  (let [salida (salida-de "traducir" "¿Cuándo lleagn sus naves?")]
+    (is (str/includes? salida "Corrección: 'lleagn' → 'llegan' (distancia 2)"))
+    (is (str/includes? salida "Kethari:"))))
+
+(deftest una-rechazada-muestra-lo-que-no-se-envio
+  (bd/cargar-archivo! "data/senales_semana2.txt" "2026-11-23")
+  (let [salida (salida-de "traducir" "¿Quieren nuestra tierra?")]
+    (testing "Kethari no se pudo generar y Ozh sí, pero no se envió (D-009)"
+      (is (str/includes? salida "No se transmite:"))
+      (is (str/includes? salida "Kethari: no se pudo generar (el motivo está en la explicación)."))
+      (is (str/includes? salida "Ozh (no se envió):"))))
+  (testing "el historial muestra lo mismo"
+    (let [salida (salida-de "historial")]
+      (is (str/includes? salida "Kethari: no se pudo generar (el motivo está en la explicación)."))
+      (is (str/includes? salida "Ozh (no se envió):")))))
+
+(deftest el-historial-muestra-las-correcciones
+  (salida-de "traducir" "¿Cuándo lleagn sus naves?")
+  (is (str/includes? (salida-de "historial") "Corrección: 'lleagn' → 'llegan' (distancia 2)")))
+
+(deftest la-traza-muestra-el-generador-que-fallo
+  (bd/cargar-archivo! "data/senales_semana2.txt" "2026-11-23")
+  (let [salida (traza "¿Quieren nuestra tierra?")]
+    (is (str/includes? salida "6. Generadores y validadores"))
+    (is (str/includes? salida "Kethari: no se pudo generar:"))
+    (is (str/includes? salida "Ozh: "))))
+
+(deftest sin-pregunta-la-pide-en-la-consola
+  (testing "con tildes, ñ y signos llega completa"
+    (let [salida (with-in-str "¿Cuándo vendrán ustedes?\n" (salida-de "traducir"))]
+      (is (str/includes? salida "Escriba la pregunta:"))
+      (is (str/includes? salida "Pregunta: ¿Cuándo vendrán ustedes?"))
+      (is (str/includes? salida "kom ulesh vinime ka"))))
+  (testing "también con --traza"
+    (let [salida (with-in-str "¿Cuándo vendrán ustedes?\n" (salida-de "traducir" "--traza"))]
+      (is (str/includes? salida "1. Normalizador"))
+      (is (str/includes? salida "kom ulesh vinime ka")))))
