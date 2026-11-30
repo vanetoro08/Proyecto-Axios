@@ -134,17 +134,6 @@
                      :tiempo      :futuro
                      :perifrasis? true}}))))
 
-(defn- territorio-reclamado
-  "\"territorio(s) reclamado(s)\" → un solo sustantivo (D-005)."
-  [t1 t2]
-  (when (and (#{"territorio" "territorios"} (:lexema t1))
-             (#{"reclamado" "reclamados"} (:lexema t2)))
-    {:tipo      :palabra
-     :lexema    (str (:lexema t1) " " (:lexema t2))
-     :pos       {:inicio (get-in t1 [:pos :inicio]) :fin (get-in t2 [:pos :fin])}
-     :categoria :sustantivo
-     :concepto  :territorio-reclamado
-     :plural?   (= "territorios" (:lexema t1))}))
 
 ;; ---------------------------------------------------------------------------
 ;; Punto de entrada
@@ -171,7 +160,6 @@
         (let [[t1 t2 t3] ts]
           (if-let [p (and t3 (perifrasis t1 t2 t3))]
             (recur (drop 3 ts) (conj out p))
-            (if-let [tr (and t2 (territorio-reclamado t1 t2))]
               (recur (drop 2 ts) (conj out tr))
               (recur (rest ts)
                      (conj out (if (= :palabra (:tipo t1))

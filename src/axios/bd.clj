@@ -196,6 +196,15 @@
                                  forma))]
     {:concepto (keyword (:clave f)) :categoria (keyword (:categoria f))}))
 
+(defn numeros-es
+  "Palabras de los números en español (D-029), para el normalizador:
+  {\"quince\" {:valor 15 :tipo :valor}, \"mil\" {:valor 1000 :tipo :mil},
+   \"y\" {:valor nil :tipo :conector} ...}"
+  []
+  (into {}
+        (map (fn [{:keys [forma valor tipo]}] [forma {:valor valor :tipo (keyword tipo)}]))
+        (consultar "SELECT forma, valor, tipo FROM numero_es")))
+
 (defn verbo-irregular
   "Análisis de una forma verbal irregular, o nil.
   La tabla verbo_irregular se llena con los datos que defina Luisa (PP-16)."

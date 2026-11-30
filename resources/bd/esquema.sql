@@ -119,4 +119,3 @@ CREATE TABLE IF NOT EXISTS traduccion_palabra (
 CREATE TABLE IF NOT EXISTS traduccion_traza (
   traduccion_id INTEGER PRIMARY KEY REFERENCES traduccion(id),
   palabras      TEXT NOT NULL
-);

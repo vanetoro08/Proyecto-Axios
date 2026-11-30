@@ -23,36 +23,10 @@
 ;; 2. Números en letras → cifras (hasta 9.999)
 ;; ---------------------------------------------------------------------------
 
-(def ^:private unidades
-  {"cero" 0 "uno" 1 "dos" 2 "tres" 3 "cuatro" 4 "cinco" 5 "seis" 6 "siete" 7 "ocho" 8 "nueve" 9
-   "diez" 10 "once" 11 "doce" 12 "trece" 13 "catorce" 14 "quince" 15 "dieciseis" 16 "diecisiete" 17
-   "dieciocho" 18 "diecinueve" 19 "veinte" 20 "veintiuno" 21 "veintidos" 22 "veintitres" 23
-   "veinticuatro" 24 "veinticinco" 25 "veintiseis" 26 "veintisiete" 27 "veintiocho" 28 "veintinueve" 29})
 
-(def ^:private decenas
-  {"treinta" 30 "cuarenta" 40 "cincuenta" 50 "sesenta" 60 "setenta" 70 "ochenta" 80 "noventa" 90})
-
-(def ^:private centenas
-  {"cien" 100 "ciento" 100 "doscientos" 200 "trescientos" 300 "cuatrocientos" 400 "quinientos" 500
-   "seiscientos" 600 "setecientos" 700 "ochocientos" 800 "novecientos" 900})
-
-(def ^:private maximo 9999)
-
-(defn- valor-de-palabra [palabra]
-  (or (get unidades palabra) (get decenas palabra) (get centenas palabra)))
-
-(defn- numerico? [palabra]
-  (boolean (or (valor-de-palabra palabra) (= palabra "mil") (= palabra "y"))))
-
-(defn- numero-en-letras->valor
-  "\"dos mil quince\" → 2015. \"mil\" solo vale 1000."
-  [palabras]
-  (loop [palabras palabras total 0 actual 0]
-    (if-let [p (first palabras)]
-      (cond
-        (= p "mil") (recur (rest palabras) (+ total (* 1000 (if (zero? actual) 1 actual))) 0)
-        (= p "y")   (recur (rest palabras) total actual)
-        :else       (recur (rest palabras) total (+ actual (valor-de-palabra p))))
+(defn- tipo-de [nums palabra] (:tipo (get nums palabra)))
+(defn- conector? [nums palabra]
+  (= :conector (tipo-de nums palabra)))
       (+ total actual))))
 
 ;; Los signos pueden ir pegados a una palabra: "¿quince", "quince." o "quince?".
@@ -72,12 +46,6 @@
 (defn- grupo->palabras
   "Convierte un grupo de palabras numéricas en cifras. Una \"y\" al inicio o al
   final del grupo no es parte del número (\"paz y agua\", \"agua y dos naves\")."
-  [{:keys [pre nucleos suf]}]
-  (let [inicio (take-while #{"y"} nucleos)
-        resto  (drop-while #{"y"} nucleos)
-        final  (take-while #{"y"} (reverse resto))
-        medio  (drop-last (count final) resto)
-        valor  (when (seq medio) (numero-en-letras->valor medio))]
     (when (and valor (> valor maximo))
       (errores/error-de-fase :normalizador :numero-fuera-de-rango
                              (str "Solo se aceptan cantidades hasta 9.999 (llegó " valor ").")
@@ -88,11 +56,6 @@
           (update (dec (count palabras)) #(str % suf))))))
 
 (defn- reemplazar-numeros-en-texto [texto]
-  (let [partes (map partir-signos (remove str/blank? (str/split texto #"\s+")))
-        cerrar (fn [res grupo] (if grupo (into res (grupo->palabras grupo)) res))]
-    (loop [partes partes, res [], grupo nil]
-      (if-let [[pre nucleo suf] (first partes)]
-        (if (numerico? nucleo)
           ;; Sigue el mismo número si no hay un signo entre las dos palabras
           (if (and grupo (str/blank? pre) (str/blank? (:suf grupo)))
             (recur (rest partes) res (-> grupo (update :nucleos conj nucleo) (assoc :suf suf)))
