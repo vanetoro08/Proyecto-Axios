@@ -82,7 +82,6 @@
 
 (defn- inicializar!
   "Crea las tablas si no existen y, si la BD está vacía, carga el manual v0.7,
-  la morfología, el vocabulario y las señales de la semana 1 (D-025)."
   []
   (with-open [c (abrir)]
     (ejecutar-script! c "bd/esquema.sql")
@@ -174,13 +173,17 @@
 ;; ---------------------------------------------------------------------------
 
 (defn vocabulario-es
-  "Conjunto de palabras españolas que conoce el sistema (para el corrector)."
+  "Conjunto de palabras españolas que conoce el sistema (para el corrector).
+  Incluye las que no tienen traducción (D-028): el corrector no las toca y el
+  parser las rechaza como palabra desconocida."
   []
   (into #{}
         (map :forma)
         (consultar "SELECT forma FROM palabra WHERE lengua = 'es' AND vigente_hasta IS NULL
                     UNION
-                    SELECT forma FROM verbo_irregular")))
+                    SELECT forma FROM verbo_irregular
+                    UNION
+                    SELECT forma FROM espanol_sin_traduccion")))
 
 (defn buscar-es
   "Categoría y concepto de una palabra española, o nil.

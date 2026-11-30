@@ -2,7 +2,6 @@
   "Corrector ortográfico usando distancia de Levenshtein (PP-15).
   Contrato: (corregir tokens vocabulario) → {:tokens [...] :correcciones [...]}
   Responsable: Luisa (E1).
-  Umbral de distancia: bitácora D-022."
   (:require [axios.morfologia :as morfologia]))
 
 (defn levenshtein
@@ -31,7 +30,6 @@
   Con 2 en palabras cortas, \"armas\" se volvía \"aguas\" y cambiaba el sentido."
   [lexema]
   (if (<= (count lexema) 5) 1 2))
-
 (defn- corregir-palabra
   "La palabra del vocabulario más cercana a `lexema` dentro del umbral, o nil.
   En un empate gana la de largo más parecido (\"lleagn\" → \"llegan\", no
@@ -43,7 +41,6 @@
     (->> vocabulario
          (keep (fn [pal]
                  (let [dist (levenshtein lexema pal)]
-                   (when (<= dist maximo)
                      {:corregida pal :distancia dist}))))
          (sort-by (fn [{:keys [corregida distancia]}]
                     [distancia (abs (- (count corregida) n)) corregida]))
