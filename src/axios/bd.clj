@@ -82,8 +82,6 @@
 
 (defn- inicializar!
   "Crea las tablas si no existen y, si la BD está vacía, carga el manual v0.7,
-  la morfología, el vocabulario, las palabras sin traducción (D-028) y las
-  señales de la semana 1 (D-025)."
   []
   (with-open [c (abrir)]
     (ejecutar-script! c "bd/esquema.sql")
@@ -91,7 +89,6 @@
       (ejecutar-script! c "bd/manual_v07.sql")
       (ejecutar-script! c "bd/morfologia.sql")
       (ejecutar-script! c "bd/vocabulario_es.sql")
-      (ejecutar-script! c "bd/sin_traduccion.sql")
       (cargar-senales-iniciales! c))))
 
 (defonce ^:private inicializadas (atom #{}))

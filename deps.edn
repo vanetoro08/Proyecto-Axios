@@ -1,4 +1,5 @@
-{:paths ["src" "resources"]
+;; data/ está en el classpath para que la BD cargue la semana 1 al crearse (D-025).
+{:paths ["src" "resources" "data"]
 
  :deps {org.clojure/clojure       {:mvn/version "1.12.0"}
         ;; Motor SQLite (permitido por el enunciado, sección 5.1). Se usa con
@@ -10,6 +11,11 @@
   :run  {:main-opts ["-m" "axios.core"]
          :jvm-opts  ["-Dfile.encoding=UTF-8" "-Dstdout.encoding=UTF-8" "-Dstderr.encoding=UTF-8"
                      "--enable-native-access=ALL-UNNAMED"]}
+
+  ;; Demostración guiada con BD temporal: clojure -M:demo
+  :demo {:main-opts ["scripts/demo_e3.clj"]
+         :jvm-opts ["-Dfile.encoding=UTF-8" "-Dstdout.encoding=UTF-8" "-Dstderr.encoding=UTF-8"
+                    "--enable-native-access=ALL-UNNAMED"]}
 
   :test {:extra-paths ["test"]
          :jvm-opts    ["-Dfile.encoding=UTF-8" "--enable-native-access=ALL-UNNAMED"]

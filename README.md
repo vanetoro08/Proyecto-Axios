@@ -19,8 +19,8 @@ clojure -M:run traducir "¿Cuándo vendrán ustedes?"
 # Ver la salida de cada fase (modo traza)
 clojure -M:run traducir "¿Cuándo vendrán ustedes?" --traza
 
-# Cargar un archivo de señales o una corrección del manual (sin recompilar)
-clojure -M:run cargar data/senales_semana1.txt
+# Cargar un archivo de señales o una corrección del manual (sin recompilar).
+# La semana 1 ya entra sola al crear la BD (bitácora D-025).
 clojure -M:run cargar data/senales_semana2.txt
 
 # Ver lo que se ha traducido
@@ -38,10 +38,22 @@ clojure -M:run palabra vael en 2026-11-21
 clojure -X:test
 ```
 
-> **Estado actual:** esqueleto con *stubs*. Cada fase devuelve un ejemplo fijo con el formato
-> acordado en [`docs/contratos.md`](docs/contratos.md), así que cualquier pregunta da por ahora
-> la traducción de "¿Cuándo vendrán ustedes?". Cada responsable reemplaza su stub por la
-> implementación real.
+Para recorrer E3 con ejemplos y una BD temporal:
+
+```bash
+clojure -M:demo
+```
+
+La demostración compara las mismas preguntas antes y después de cargar la semana 2,
+muestra el árbol y las traducciones de un ejemplo con números, y conserva el rechazo
+de una lengua junto con el resultado de la otra. Ver [el recorrido explicado](docs/recorrido-e3.md).
+
+> **Estado actual:** los generadores y la conversión de números (PP-20 a PP-23) ya producen
+> traducciones desde el árbol intermedio. Consultan palabras, reglas y señales en la BD,
+> conservan su procedencia y reportan los equivalentes ausentes. La batería del pipeline
+> ejecuta siempre los 40 pares completos contra una BD temporal con las dos semanas.
+> Para reproducir las decisiones basadas en la semana 2 en la CLI, cargue primero ese archivo.
+> La [guía de E3](docs/e3.md) explica los algoritmos, las pruebas y las precisiones de integración.
 
 ## Estructura
 
@@ -53,6 +65,7 @@ clojure -X:test
 | `src/axios/morfologia.clj` | Raíz, persona, número y tiempo de los verbos | Luisa | PP-16 |
 | `src/axios/parser.clj` | Parser descendente recursivo → árbol intermedio | Nicolas | PP-17 a PP-19 |
 | `src/axios/generador/numeros.clj` | Números en Kethari y Ozh | Santiago | PP-20 |
+| `src/axios/generador/comun.clj` | Selección léxica, pronombres y procedencia | Santiago | PP-21 |
 | `src/axios/generador/kethari.clj` | Árbol → Kethari | Santiago | PP-21, PP-22 |
 | `src/axios/generador/ozh.clj` | Árbol → Ozh | Santiago | PP-21, PP-23 |
 | `src/axios/validador/kethari.clj` | Relee y valida Kethari | Jhojan | PP-25 |
@@ -62,11 +75,16 @@ clojure -X:test
 | `src/axios/core.clj` | Línea de comandos y modo traza | Vanessa | PP-34, PP-35 |
 | `src/axios/pipeline.clj` | Conecta todas las fases | Todos (lidera Nicolas) | PP-36 |
 | `test/` | Pruebas automáticas y pares de prueba | Jhojan | PP-24 |
-| `data/senales_semana1.txt` | Señales de la semana 1 (formato de Axios, bitácora D-002) | — | — |
-| `data/senales_semana2.txt` | Señales de la semana 2 y la corrección de *teka* | — | — |
-| `docs/contratos.md` | Qué entrega cada fase a la siguiente | Todos | PP-9 |
-| `docs/bitacora.md` | Decisiones fechadas | Todos | PP-39 |
-| `docs/memoria.md` | BNF, autómata, modelo de datos, análisis de errores | Todos | PP-38 |
+| `data/senales_semana1.txt` | Señales de la semana 1 (formato de Axios, D-002). Se cargan al crear la BD (D-025) | Vanessa | PP-41 |
+| `data/senales_semana2.txt` | Señales de la semana 2 y la corrección de *teka*. Entran con `cargar` | — | — |
+
+## Documentos
+
+Los documentos del proyecto están en Google Docs:
+
+- [Contratos entre fases](https://docs.google.com/document/d/12ZKKw4-0qtqQQiHC3ghMe7ijk7TvFg-91X0kjEhXxqs/edit): qué entrega cada fase a la siguiente (PP-9).
+- [Bitácora de decisiones](https://docs.google.com/document/d/1lsEu1irdY4UQOmzy9O5XPX8r44hip66EEcX-PYUnFWY/edit): las decisiones fechadas, con sus pruebas (PP-39).
+- [Memoria](https://docs.google.com/document/d/1ipZEPRhYu_g2Zcg28VQQTpGDncnheGfLw8TNmNKcn6g/edit): BNF, autómata, modelo de datos y análisis de errores (PP-38).
 
 ## Cómo trabajamos
 
@@ -75,4 +93,4 @@ y entrada a `develop` por pull request.
 
 ## Uso de inteligencia artificial
 
-Declarado en [`docs/memoria.md`](docs/memoria.md), como pide el enunciado.
+Declarado en la [memoria](https://docs.google.com/document/d/1ipZEPRhYu_g2Zcg28VQQTpGDncnheGfLw8TNmNKcn6g/edit), sección 15, como pide el enunciado.

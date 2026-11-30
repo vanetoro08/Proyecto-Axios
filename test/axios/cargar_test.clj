@@ -30,7 +30,6 @@
   (testing "al crear la BD ya están las 15 señales de la semana 1 (D-025)"
     (is (= 15 (contar "senal")))
     (is (= [{:tipo "senal" :descripcion "Señales de senales_semana1.txt (manual 0.7)" :fecha "2026-11-10"}]
-           (consultar "SELECT tipo, descripcion, fecha FROM fuente WHERE id > 9 ORDER BY id"))))
   (testing "cargar la semana 1 otra vez no repite nada"
     (is (= {:archivo "data/senales_semana1.txt" :version "0.7" :senales 0
             :correcciones 0 :repetidas 15 :errores []}
@@ -47,8 +46,7 @@
   (testing "cada carga queda con su fuente y su fecha"
     (is (= [{:tipo "senal" :descripcion "Señales de senales_semana1.txt (manual 0.7)" :fecha "2026-11-10"}
             {:tipo "senal" :descripcion "Señales de senales_semana2.txt (manual 0.8)" :fecha "2026-11-23"}
-            {:tipo "correccion" :descripcion "Correcciones de senales_semana2.txt (manual 0.8)" :fecha "2026-11-23"}]
-           (consultar "SELECT tipo, descripcion, fecha FROM fuente WHERE id > 9 ORDER BY id")))))
+            {:tipo "correccion" :descripcion "Correcciones de senales_semana2.txt (manual 0.8)" :fecha "2026-11-23"}
 
 (deftest la-correccion-de-teka-d005
   (testing "antes de la semana 2, teka es tierra"

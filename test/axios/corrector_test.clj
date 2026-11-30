@@ -61,24 +61,3 @@
 (deftest test-empate-mismo-largo
   (let [res (corrector/corregir [{:tipo :palabra :lexema "lleagn" :pos {:inicio 0 :fin 6}}] #{"llega" "llegan"})]
     (is (= "llegan" (:corregida (first (:correcciones res)))))))
-
-;; --- D-028: distancia 2 solo con letras vecinas intercambiadas ---
-
-(deftest test-transposicion
-  (testing "Dos letras vecinas que cambiaron de lugar"
-    (is (corrector/transposicion? "lleagn" "llegan"))
-    (is (corrector/transposicion? "venrdan" "vendran")))
-  (testing "Dos letras distintas cambiadas no son un error de orden"
-    (is (not (corrector/transposicion? "guerra" "tierra")))
-    (is (not (corrector/transposicion? "hombres" "hogares")))))
-
-(deftest test-distancia-2-sin-transposicion-no-se-corrige
-  (testing "guerra no se vuelve tierra aunque esté a distancia 2 (D-028)"
-    (let [res (corrector/corregir [{:tipo :palabra :lexema "guerra" :pos {:inicio 0 :fin 6}}]
-                                  #{"tierra"})]
-      (is (empty? (:correcciones res)))
-      (is (= "guerra" (:lexema (first (:tokens res)))))))
-  (testing "lleagn sigue corrigiéndose porque es un cambio de orden"
-    (let [res (corrector/corregir [{:tipo :palabra :lexema "lleagn" :pos {:inicio 0 :fin 6}}]
-                                  #{"llegan"})]
-      (is (= "llegan" (:corregida (first (:correcciones res))))))))

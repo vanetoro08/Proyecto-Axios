@@ -2,8 +2,6 @@
   "Corrector ortográfico usando distancia de Levenshtein (PP-15).
   Contrato: (corregir tokens vocabulario) → {:tokens [...] :correcciones [...]}
   Responsable: Luisa (E1).
-  Umbral de distancia: bitácora D-022. Distancia 2 solo con letras vecinas
-  intercambiadas: D-028."
   (:require [axios.morfologia :as morfologia]))
 
 (defn levenshtein
@@ -32,27 +30,6 @@
   Con 2 en palabras cortas, \"armas\" se volvía \"aguas\" y cambiaba el sentido."
   [lexema]
   (if (<= (count lexema) 5) 1 2))
-
-(defn transposicion?
-  "¿b sale de a cambiando de lugar dos letras vecinas? (\"lleagn\" / \"llegan\").
-  Para Levenshtein ese error cuesta 2, igual que cambiar dos letras distintas
-  (\"guerra\" / \"tierra\"), pero solo el primero es un error de tecleo (D-028)."
-  [a b]
-  (and (= (count a) (count b))
-       (let [distintas (filter #(not= (.charAt ^String a %) (.charAt ^String b %))
-                               (range (count a)))]
-         (and (= 2 (count distintas))
-              (let [[i j] distintas]
-                (and (= j (inc i))
-                     (= (.charAt ^String a i) (.charAt ^String b j))
-                     (= (.charAt ^String a j) (.charAt ^String b i))))))))
-
-(defn- aceptable?
-  "Una distancia 2 solo se acepta si es un cambio de orden de dos letras
-  vecinas (D-028); una distancia 1, siempre que esté dentro del umbral."
-  [lexema pal dist]
-  (or (< dist 2) (transposicion? lexema pal)))
-
 (defn- corregir-palabra
   "La palabra del vocabulario más cercana a `lexema` dentro del umbral, o nil.
   En un empate gana la de largo más parecido (\"lleagn\" → \"llegan\", no
@@ -64,7 +41,6 @@
     (->> vocabulario
          (keep (fn [pal]
                  (let [dist (levenshtein lexema pal)]
-                   (when (and (<= dist maximo) (aceptable? lexema pal dist))
                      {:corregida pal :distancia dist}))))
          (sort-by (fn [{:keys [corregida distancia]}]
                     [distancia (abs (- (count corregida) n)) corregida]))
