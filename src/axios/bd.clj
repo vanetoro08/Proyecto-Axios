@@ -438,10 +438,10 @@
       {:repetida true}
 
       :else
-      (do (ejecutar-en! c "INSERT INTO senal (dia, voz, transcripcion, salida, fuente_id)
-                           VALUES (?, ?, ?, ?, ?)"
-                        dia voz transcripcion salida (fuente-id))
-          {:senal true}))))
+      (let [id (ejecutar-en! c "INSERT INTO senal (dia, voz, transcripcion, salida, fuente_id)
+                                VALUES (?, ?, ?, ?, ?)"
+                             dia voz transcripcion salida (fuente-id))]
+        {:senal true :id id :dia dia :voz voz :transcripcion transcripcion}))))
 
 (defn- concepto-de-significado
   "El concepto al que corresponde un significado en español (\"territorio
@@ -538,7 +538,12 @@
      :correcciones (count (filter :correccion resultados))
      :repetidas    (count (filter :repetida resultados))
      :errores      (vec (for [r resultados :when (:error r)]
-                          {:linea (:linea r) :motivo (:error r)}))}))
+                          {:linea (:linea r) :motivo (:error r)}))
+     ;; Las señales que entraron en esta carga, para revisar sus palabras (D-030).
+     :nuevas       (vec (for [r resultados :when (:senal r)]
+                          (select-keys r [:id :linea :dia :voz :transcripcion])))}))
+
+(declare cargar-archivo-con-nuevas!)
 
 (defn cargar-archivo!
   "Incorpora un archivo de señales o de correcciones del manual (D-002), sin
@@ -549,8 +554,16 @@
   la carga sigue con las demás. Lo que ya estaba cargado no se repite.
   Todo entra en una sola transacción y con la fecha de carga (por defecto, hoy).
 
-  Devuelve {:archivo :version :senales :correcciones :repetidas :errores}."
+  Devuelve {:archivo :version :senales :correcciones :repetidas :errores}.
+  La revisión de las palabras de cada señal nueva la hace axios.carga (D-030)."
   ([ruta] (cargar-archivo! ruta (hoy)))
+  ([ruta fecha]
+   (dissoc (cargar-archivo-con-nuevas! ruta fecha) :nuevas)))
+
+(defn cargar-archivo-con-nuevas!
+  "Como cargar-archivo!, pero devuelve también :nuevas, las señales que
+  entraron en esta carga ({:id :linea :dia :voz :transcripcion})."
+  ([ruta] (cargar-archivo-con-nuevas! ruta (hoy)))
   ([ruta fecha]
    (let [archivo (io/file ruta)]
      (when-not (.isFile archivo)
@@ -619,6 +632,27 @@
    :hasta  (:vigente-hasta fila)
    :fuente (:fuente fila)})
 
+(defn registrar-palabras-desconocidas!
+  "Anota las palabras de una señal que no están en el manual (D-030), sin
+  significado. Si ya estaban anotadas para esa señal, no se repiten."
+  [senal-id lengua formas]
+  (en-transaccion
+   (fn [c]
+     (doseq [f formas]
+       (ejecutar-en! c "INSERT OR IGNORE INTO senal_palabra_desconocida (senal_id, lengua, forma)
+                        VALUES (?, ?, ?)"
+                     senal-id (name lengua) f)))))
+
+(defn- sin-traduccion-de
+  "Señales donde apareció el término como palabra que no está en el manual."
+  [c termino]
+  (vec (for [r (consultar-en c "SELECT d.lengua, s.dia, f.descripcion AS fuente, f.fecha
+                                FROM senal_palabra_desconocida d
+                                JOIN senal s ON s.id = d.senal_id
+                                JOIN fuente f ON f.id = s.fuente_id
+                                WHERE d.forma = ? ORDER BY s.dia, d.id" termino)]
+         {:lengua (keyword (:lengua r)) :dia (:dia r) :fuente (:fuente r) :desde (:fecha r)})))
+
 (defn palabra-info
   "Lo que el sistema sabe de un término, en las tres lenguas.
   El término puede estar en español, Kethari u Ozh (\"nave\", \"kum\", \"gor\").
@@ -626,7 +660,9 @@
   Con fecha (\"2026-11-21\"): solo lo que estaba vigente ese día.
 
   Devuelve {:termino :fecha :significados [{:lengua :significado :concepto
-  :desde :hasta :fuente :equivalentes {:es [...] :kethari [...] :ozh [...]}}]}."
+  :desde :hasta :fuente :equivalentes {:es [...] :kethari [...] :ozh [...]}}]
+  :sin-traduccion [{:lengua :dia :fuente :desde}]}. Lo último son las señales
+  donde apareció sin estar en el manual (D-030)."
   [termino fecha]
   (let [fecha   (when fecha (fecha-valida fecha))
         termino (str/trim (str/lower-case termino))
@@ -659,8 +695,10 @@
                                          :let [vs (mapv version (filter #(= lengua (:lengua %)) otras))]
                                          :when (seq vs)]
                                      [(keyword lengua) vs]))))]
-        {:termino      termino
-         :fecha        fecha
+        {:termino        termino
+         :fecha          fecha
+         :sin-traduccion (filterv #(or (nil? fecha) (<= (compare (:desde %) fecha) 0))
+                                  (sin-traduccion-de c termino))
          :significados (vec (for [f filas]
                               (merge {:lengua      (keyword (:lengua f))
                                       :significado (significado (:concepto-id f))

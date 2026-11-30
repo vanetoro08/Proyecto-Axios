@@ -8,6 +8,7 @@
     clojure -M:run historial [desde <fecha>]
     clojure -M:run palabra <término> [en <fecha>]"
   (:require [axios.bd :as bd]
+            [axios.carga :as carga]
             [axios.pipeline :as pipeline])
   (:gen-class))
 
@@ -157,8 +158,23 @@
                     valida?      (str nombre " (no se envió): " texto)
                     :else        (str nombre " (no pasó el validador): " texto ". " (mensajes errores)))))))
 
+(defn- danada-por-la-consola?
+  "¿La pregunta llegó con caracteres que la consola no supo pasar? Se ven como
+  '\uFFFD' o como un '?' metido entre dos letras (\"?Cu?ndo\")."
+  [texto]
+  (let [cs (vec (or texto ""))]
+    (or (some #(= \uFFFD %) cs)
+        (some (fn [i] (and (= \? (cs i))
+                           (Character/isLetter ^char (cs (dec i)))
+                           (Character/isLetter ^char (cs (inc i)))))
+              (range 1 (dec (count cs)))))))
+
 (defn- mostrar-resultado [r]
   (println "Pregunta:" (:original r))
+  (when (danada-por-la-consola? (:original r))
+    (println (str "Ojo: la consola dañó las tildes, la ñ o los signos de la pregunta. "
+                  "Escriba 'traducir' sin la pregunta y escríbala cuando el programa la pida "
+                  "(ver el README, \"Tildes, ñ y signos en la consola\").")))
   (mostrar-correcciones (:correcciones r) "")
   (if (= :aprobada (:estado r))
     (do (println "Kethari: " (get-in r [:traducciones :kethari :texto]))
@@ -175,14 +191,22 @@
   (if (nil? ruta)
     (println "Falta el archivo. Uso: cargar <archivo>")
     (try
-      (let [{:keys [version senales correcciones repetidas errores]} (bd/cargar-archivo! ruta)]
+      (let [{:keys [version senales correcciones repetidas errores desconocidas avisos]}
+            (carga/cargar ruta)]
         (println (str "Archivo: " ruta (when version (str " (manual " version ")"))))
         (println "Señales nuevas:      " senales)
         (println "Correcciones nuevas: " correcciones)
         (when (pos? repetidas)
           (println "Ya estaban cargadas: " repetidas))
         (doseq [{:keys [linea motivo]} errores]
-          (println (str "Línea " linea " no se cargó: " motivo))))
+          (println (str "Línea " linea " no se cargó: " motivo)))
+        (when (seq desconocidas)
+          (println "Palabras que no están en el manual (se guardan sin traducción, D-030):")
+          (doseq [{:keys [linea dia voz forma]} desconocidas]
+            (println (str "  Línea " linea " (día " dia ", " voz "): '" forma "'"))))
+        (doseq [{:keys [linea dia voz mensaje]} avisos]
+          (println (str "Aviso, línea " linea " (día " dia ", " voz "): la señal no cumple "
+                        "las reglas del manual: " mensaje))))
       (catch clojure.lang.ExceptionInfo e
         (println (ex-message e))))))
 
@@ -216,10 +240,15 @@
   (if (nil? termino)
     (println "Falta el término. Uso: palabra <término> [en <fecha>]")
     (try
-      (let [{:keys [significados] :as info} (bd/palabra-info termino fecha)]
+      (let [{:keys [significados sin-traduccion] :as info} (bd/palabra-info termino fecha)]
+        (doseq [{:keys [lengua dia fuente]} sin-traduccion]
+          (println (str (:termino info) " (" (nombre-lengua lengua) "): aparece en la señal del día "
+                        dia " y no está en el manual, así que no tiene traducción (D-030). "
+                        "Fuente: " fuente)))
         (if (empty? significados)
-          (println (str "'" (:termino info) "' no está en la base de datos"
-                        (when fecha (str " con vigencia el " fecha)) "."))
+          (when (empty? sin-traduccion)
+            (println (str "'" (:termino info) "' no está en la base de datos"
+                          (when fecha (str " con vigencia el " fecha)) ".")))
           (doseq [{:keys [lengua significado fuente equivalentes] :as s} significados]
             (println (str (:termino info) " (" (nombre-lengua lengua) ") = \"" significado "\""))
             (println (str "  Vigente " (vigencia s) ". Fuente: " fuente))
@@ -231,13 +260,28 @@
       (catch clojure.lang.ExceptionInfo e
         (println (ex-message e))))))
 
+(defn- leer-linea-consola
+  "Lee una línea de la consola con la codificación de la propia consola
+  (stdin.encoding: cp850 en Windows, UTF-8 en Linux). Si se leyera como UTF-8,
+  una consola en cp850 dañaría las tildes, la ñ y los signos ¿ ¡."
+  []
+  (let [cs (or (System/getProperty "stdin.encoding")
+               (System/getProperty "native.encoding")
+               "UTF-8")]
+    (.readLine (java.io.BufferedReader.
+                (java.io.InputStreamReader. System/in (java.nio.charset.Charset/forName cs))))))
+
 (defn- leer-pregunta
   "Pide la pregunta en la consola. Sirve cuando la consola daña las tildes, la ñ
-  o los signos ¿ ¡ al pasarlos como argumento: escrita aquí, llega completa."
+  o los signos ¿ ¡ al pasarlos como argumento: escrita aquí, llega completa.
+  En las pruebas, *in* está reemplazado y se lee de ahí."
   []
   (print "Escriba la pregunta: ")
   (flush)
-  (or (read-line) ""))
+  (or (if (identical? *in* (.getRawRoot #'clojure.core/*in*))
+        (leer-linea-consola)
+        (read-line))
+      ""))
 
 (defn ejecutar
   "Interpreta los argumentos y ejecuta la orden. Separado de -main para poder probarlo."

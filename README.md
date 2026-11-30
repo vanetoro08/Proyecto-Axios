@@ -47,13 +47,17 @@ Remove-Item axios.db -ErrorAction SilentlyContinue  # Windows (PowerShell)
 
 ### Tildes, ñ y signos en la consola
 
-Si la consola daña las tildes o los signos de la pregunta (llega `?Cu?ndo` en vez de
-`¿Cuándo`), el lexer la rechaza por carácter inválido. Hay dos salidas:
+En Windows, el comando `clojure` daña las tildes, la ñ y los signos ¿ ¡ cuando la pregunta
+va como argumento (llega `?Cu?ndo` en vez de `¿Cuándo`) y el lexer la rechaza. Para eso:
 
-- Escribir `clojure -M:run traducir` sin la pregunta y escribirla cuando el programa la pida.
-- Preparar la consola antes de usar el programa. En Windows (PowerShell):
-  `chcp 65001` y `[Console]::InputEncoding = [Console]::OutputEncoding = [System.Text.Encoding]::UTF8`.
-  En Linux: `export LANG=C.UTF-8`.
+1. Abrir PowerShell y preparar solo la salida, para que se vean bien *ʔ*, *ü* y las tildes:
+   `[Console]::OutputEncoding = [System.Text.Encoding]::UTF8`.
+   No usar `chcp 65001`: cambia también la entrada y la consola deja de leer bien las tildes.
+2. Escribir `clojure -M:run traducir` (o `clojure -M:run traducir --traza`) sin la pregunta,
+   y escribirla cuando el programa la pida. El programa la lee con la codificación de la
+   consola, así que llega completa.
+
+Si la pregunta llega dañada, el programa lo avisa. En Linux basta con `export LANG=C.UTF-8`.
 
 ## Cómo correr las pruebas
 
@@ -95,6 +99,7 @@ de una lengua junto con el resultado de la otra. Ver [el recorrido explicado](do
 | `src/axios/validador/ozh.clj` | Relee y valida Ozh | Jhojan | PP-26 |
 | `src/axios/errores.clj` | Formato único de errores | Jhojan | PP-27, PP-28 |
 | `src/axios/bd.clj` | SQLite: léxico, reglas, señales, historial, versiones | Vanessa | PP-29 a PP-33 |
+| `src/axios/carga.clj` | Orden cargar: revisa las palabras de cada señal nueva (D-030) | Vanessa | PP-31 |
 | `src/axios/core.clj` | Línea de comandos y modo traza | Vanessa | PP-34, PP-35 |
 | `src/axios/pipeline.clj` | Conecta todas las fases | Todos (lidera Nicolas) | PP-36 |
 | `resources/bd/esquema.sql` | Tablas de la BD | Vanessa | PP-29 |
