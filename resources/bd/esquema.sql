@@ -136,7 +136,7 @@ CREATE TABLE IF NOT EXISTS numero_es (
   id        INTEGER PRIMARY KEY,
   forma     TEXT NOT NULL UNIQUE,
   valor     INTEGER,
-  tipo      TEXT NOT NULL CHECK (tipo IN ('valor','mil','conector')),
+  tipo      TEXT NOT NULL CHECK (tipo IN ('valor','mil','conector','uno-tras-y')),
   fuente_id INTEGER NOT NULL REFERENCES fuente(id)
 );
 
@@ -149,4 +149,17 @@ CREATE TABLE IF NOT EXISTS senal_palabra_desconocida (
   lengua   TEXT NOT NULL CHECK (lengua IN ('kethari','ozh')),
   forma    TEXT NOT NULL,
   UNIQUE (senal_id, forma)
+);
+
+-- Persona y número de cada pronombre español (PP-47, D-034). Antes estaban en
+-- morfologia.clj y parser.clj. forma_aviso es como se nombra un sujeto deducido
+-- en los avisos ("Se interpretó 'llegan' como 'ustedes llegan'", D-010); solo
+-- la tiene un pronombre por cada persona y número.
+CREATE TABLE IF NOT EXISTS pronombre_es (
+  id          INTEGER PRIMARY KEY,
+  concepto_id INTEGER NOT NULL UNIQUE REFERENCES concepto(id),
+  persona     INTEGER NOT NULL CHECK (persona IN (1, 2, 3)),
+  numero      TEXT NOT NULL CHECK (numero IN ('singular', 'plural')),
+  forma_aviso TEXT,
+  fuente_id   INTEGER NOT NULL REFERENCES fuente(id)
 );

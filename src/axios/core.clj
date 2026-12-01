@@ -302,5 +302,25 @@
                     (mostrar-palabra termino fecha))
       (println uso))))
 
+;; ---------------------------------------------------------------------------
+;; Para la interfaz gráfica (PP-46, D-033): el mismo texto que sale en la
+;; consola, devuelto como cadena para mostrarlo en la ventana.
+;; ---------------------------------------------------------------------------
+
+(defn texto-resultado
+  "El resultado de una pregunta ya traducida, como lo muestra traducir."
+  [r]
+  (with-out-str (mostrar-resultado r)))
+
+(defn texto-traza
+  "La traza de una pregunta ya traducida, como la muestra traducir --traza."
+  [r]
+  (with-out-str (mostrar-traza r)))
+
+(defn texto-orden
+  "La salida de cargar, historial o palabra con estos argumentos."
+  [args]
+  (with-out-str (ejecutar args)))
+
 (defn -main [& args]
   (ejecutar args))

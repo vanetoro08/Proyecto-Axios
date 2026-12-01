@@ -1,5 +1,6 @@
 ;; Pares de prueba: pregunta en español → traducción esperada.
-;; Responsable: Jhojan (PP-24). Total: 40 pares (35 válidos + 5 de rechazo controlado).
+;; Responsable: Jhojan (PP-24). Total: 42 pares (37 válidos + 5 de rechazo controlado).
+;; P41 y P42 se agregaron con la PP-47 (D-034).
 ;;
 ;; Formato de cada par:
 ;;   {:id       "P01"
@@ -291,4 +292,20 @@
   :kethari nil
   :ozh     nil
   :cubre   #{:palabra-desconocida :rechazo}
-  :nota    "Prueba D-014: 'cuál' no tiene equivalente en el manual."}]
+  :nota    "Prueba D-014: 'cuál' no tiene equivalente en el manual."}
+
+ ;; --- Números en femenino y con punto de miles (PP-47, D-034) ---
+
+ {:id      "P41"
+  :espanol "Llegaron doscientas naves."
+  :kethari "pai-sel-ra kumesh vinok"
+  :ozh     "ʔoka sur zi dav-zu-zu gor"
+  :cubre   #{:numero :plural :pasado :afirmacion}
+  :nota    "Número en femenino (D-034); 200 en base 6 es 5·36 + 3·6 + 2 (D-007), en Ozh base 10 (manual 3.2)."}
+
+ {:id      "P42"
+  :espanol "¿Llegaron 9.999 naves?"
+  :kethari "ti-ti-mok-ti-mok-sel kumesh vinok ka"
+  :ozh     "ʔoka ʔasur mar hev-hev-hev-hev gor"
+  :cubre   #{:numero :pasado :pregunta-si-no}
+  :nota    "Cifra con punto de miles, como la escribe el enunciado (D-034); es el máximo permitido."}]

@@ -51,3 +51,21 @@ INSERT INTO numero_es (forma, valor, tipo, fuente_id) VALUES ('ochocientos', 800
 INSERT INTO numero_es (forma, valor, tipo, fuente_id) VALUES ('novecientos', 900, 'valor', 7);
 INSERT INTO numero_es (forma, valor, tipo, fuente_id) VALUES ('mil', 1000, 'mil', 7);
 INSERT INTO numero_es (forma, valor, tipo, fuente_id) VALUES ('y', NULL, 'conector', 7);
+
+-- Formas femeninas y apocopadas (PP-47, D-034). "Nave" es femenino, así que
+-- "doscientas naves" y "veintiuna naves" son las formas correctas en español.
+-- "veintiun" es "veintiún" sin tilde.
+INSERT INTO numero_es (forma, valor, tipo, fuente_id) VALUES ('veintiun', 21, 'valor', 7);
+INSERT INTO numero_es (forma, valor, tipo, fuente_id) VALUES ('veintiuna', 21, 'valor', 7);
+INSERT INTO numero_es (forma, valor, tipo, fuente_id) VALUES ('doscientas', 200, 'valor', 7);
+INSERT INTO numero_es (forma, valor, tipo, fuente_id) VALUES ('trescientas', 300, 'valor', 7);
+INSERT INTO numero_es (forma, valor, tipo, fuente_id) VALUES ('cuatrocientas', 400, 'valor', 7);
+INSERT INTO numero_es (forma, valor, tipo, fuente_id) VALUES ('quinientas', 500, 'valor', 7);
+INSERT INTO numero_es (forma, valor, tipo, fuente_id) VALUES ('seiscientas', 600, 'valor', 7);
+INSERT INTO numero_es (forma, valor, tipo, fuente_id) VALUES ('setecientas', 700, 'valor', 7);
+INSERT INTO numero_es (forma, valor, tipo, fuente_id) VALUES ('ochocientas', 800, 'valor', 7);
+INSERT INTO numero_es (forma, valor, tipo, fuente_id) VALUES ('novecientas', 900, 'valor', 7);
+-- "un" y "una" valen 1 solo después de la "y" de un número ("treinta y una
+-- naves"). En cualquier otro lugar son artículos y no pasan al árbol (D-011).
+INSERT INTO numero_es (forma, valor, tipo, fuente_id) VALUES ('un', 1, 'uno-tras-y', 7);
+INSERT INTO numero_es (forma, valor, tipo, fuente_id) VALUES ('una', 1, 'uno-tras-y', 7);

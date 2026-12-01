@@ -2,7 +2,8 @@
   "Normalizador del español (PP-12).
   Contrato: (normalizar texto) → {:original ... :texto ... :pregunta? ...}
   Responsable: Luisa (E1).
-  Única fase donde se permite regex (solo para separar por espacios)."
+  Única fase donde se permite regex: para separar por espacios y para quitar el
+  punto de miles de una cifra (\"9.999\")."
   (:require [clojure.string :as str]
             [axios.bd :as bd]
             [axios.errores :as errores]))
@@ -31,11 +32,20 @@
 
 (defn- tipo-de [nums palabra] (:tipo (get nums palabra)))
 
-(defn- numerico? [nums palabra]
-  (contains? nums palabra))
-
 (defn- conector? [nums palabra]
   (= :conector (tipo-de nums palabra)))
+
+(defn- numerico?
+  "¿La palabra es parte de un número? \"un\" y \"una\" (tipo :uno-tras-y) solo
+  lo son justo después de la \"y\" de un número que ya empezó: en \"treinta y
+  una naves\" valen 1; en \"una nave\" o en \"paz y una nave\" son artículos
+  (D-011, D-034)."
+  [nums palabra grupo]
+  (if (= :uno-tras-y (tipo-de nums palabra))
+    (let [nucleos (:nucleos grupo)]
+      (boolean (and (conector? nums (peek nucleos))
+                    (some #(not (conector? nums %)) nucleos))))
+    (contains? nums palabra)))
 
 (defn- numero-en-letras->valor
   "\"dos mil quince\" → 2015. \"mil\" solo vale 1000."
@@ -45,6 +55,7 @@
       (case (tipo-de nums p)
         :mil      (recur (rest palabras) (+ total (* (:valor (get nums p)) (if (zero? actual) 1 actual))) 0)
         :conector (recur (rest palabras) total actual)
+        :uno-tras-y (recur (rest palabras) total (+ actual 1))
         (recur (rest palabras) total (+ actual (:valor (get nums p)))))
       (+ total actual))))
 
@@ -81,13 +92,25 @@
           (update 0 #(str pre %))
           (update (dec (count palabras)) #(str % suf))))))
 
+(defn- sin-punto-de-miles
+  "\"9.999\" → \"9999\" y \"2.015\" → \"2015\": en español el punto separa los
+  miles (el enunciado escribe 9.999). Solo si el punto separa grupos de tres
+  cifras; cualquier otra cosa queda igual (D-034)."
+  [nucleo]
+  (if (re-matches #"\d{1,3}(\.\d{3})+" nucleo)
+    (str/replace nucleo "." "")
+    nucleo))
+
 (defn- reemplazar-numeros-en-texto [texto]
   (let [nums   (bd/numeros-es)
-        partes (map partir-signos (remove str/blank? (str/split texto #"\s+")))
+        partes (->> (str/split texto #"\s+")
+                    (remove str/blank?)
+                    (map partir-signos)
+                    (map (fn [[pre nucleo suf]] [pre (sin-punto-de-miles nucleo) suf])))
         cerrar (fn [res grupo] (if grupo (into res (grupo->palabras nums grupo)) res))]
     (loop [partes partes, res [], grupo nil]
       (if-let [[pre nucleo suf] (first partes)]
-        (if (numerico? nums nucleo)
+        (if (numerico? nums nucleo grupo)
           ;; Sigue el mismo número si no hay un signo entre las dos palabras
           (if (and grupo (str/blank? pre) (str/blank? (:suf grupo)))
             (recur (rest partes) res (-> grupo (update :nucleos conj nucleo) (assoc :suf suf)))

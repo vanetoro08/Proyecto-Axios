@@ -3,26 +3,10 @@
   Contrato: (analizar tokens) → tokens con :categoria, :concepto y, según la
   categoría, :verbo o :pronombre (contratos.md, sección 4).
   Responsable: Luisa (E1).
-  Las palabras, terminaciones y verbos irregulares salen de la BD; aquí solo
-  está el procedimiento."
+  Las palabras, terminaciones, verbos irregulares y la persona y el número de
+  los pronombres (D-034) salen de la BD; aquí solo está el procedimiento."
   (:require [axios.bd :as bd]
             [clojure.string :as str]))
-
-;; ---------------------------------------------------------------------------
-;; Pronombres: persona y número del concepto neutral del árbol intermedio
-;; (contratos.md, sección 6). No es léxico: son las claves del árbol.
-;; ---------------------------------------------------------------------------
-
-(def ^:private persona-de-pronombre
-  {:yo       {:persona 1 :numero :singular}
-   :tu       {:persona 2 :numero :singular}
-   :usted    {:persona 2 :numero :singular}
-   :el       {:persona 3 :numero :singular}
-   :el-pron  {:persona 3 :numero :singular}
-   :ella     {:persona 3 :numero :singular}
-   :nosotros {:persona 1 :numero :plural}
-   :ustedes  {:persona 2 :numero :plural}
-   :ellos    {:persona 3 :numero :plural}})
 
 ;; ---------------------------------------------------------------------------
 ;; Verbos
@@ -177,7 +161,7 @@
       (assoc token :categoria :verbo :concepto (:concepto v) :verbo v)
       (if-let [info (buscar-palabra lexema)]
         (cond-> (assoc token :categoria (:categoria info) :concepto (:concepto info))
-          (= :pronombre (:categoria info)) (assoc :pronombre (persona-de-pronombre (:concepto info)))
+          (= :pronombre (:categoria info)) (assoc :pronombre (bd/pronombre-es (:concepto info)))
           (= :sustantivo (:categoria info)) (assoc :plural? (:plural? info)))
         (assoc token :categoria :desconocida)))))
 
