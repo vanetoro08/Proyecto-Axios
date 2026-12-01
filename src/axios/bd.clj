@@ -83,7 +83,8 @@
 (defn- inicializar!
   "Crea las tablas si no existen y, si la BD está vacía, carga el manual v0.7,
   la morfología, el vocabulario, las palabras sin traducción (D-028), los
-  números en letras (D-029) y las señales de la semana 1 (D-025)."
+  números en letras (D-029), los pronombres (D-034) y las señales de la
+  semana 1 (D-025)."
   []
   (with-open [c (abrir)]
     (ejecutar-script! c "bd/esquema.sql")
@@ -93,6 +94,7 @@
       (ejecutar-script! c "bd/vocabulario_es.sql")
       (ejecutar-script! c "bd/sin_traduccion.sql")
       (ejecutar-script! c "bd/numeros_es.sql")
+      (ejecutar-script! c "bd/pronombres_es.sql")
       (cargar-senales-iniciales! c))))
 
 (defonce ^:private inicializadas (atom #{}))
@@ -208,6 +210,24 @@
   (into {}
         (map (fn [{:keys [forma valor tipo]}] [forma {:valor valor :tipo (keyword tipo)}]))
         (consultar "SELECT forma, valor, tipo FROM numero_es")))
+
+(defn pronombre-es
+  "Persona y número de un pronombre por su concepto (D-034), o nil.
+  Ej: (pronombre-es :ustedes) → {:persona 2 :numero :plural}"
+  [concepto]
+  (when-let [f (first (consultar "SELECT p.persona, p.numero
+                                  FROM pronombre_es p JOIN concepto c ON c.id = p.concepto_id
+                                  WHERE c.clave = ?"
+                                 (name concepto)))]
+    {:persona (:persona f) :numero (keyword (:numero f))}))
+
+(defn pronombre-para-aviso
+  "Cómo se nombra en un aviso un sujeto deducido de esa persona y número
+  (D-010, D-034), o nil. Ej: (pronombre-para-aviso 2 :plural) → \"ustedes\""
+  [persona numero]
+  (:forma-aviso (first (consultar "SELECT forma_aviso FROM pronombre_es
+                                   WHERE persona = ? AND numero = ? AND forma_aviso IS NOT NULL"
+                                  persona (name numero)))))
 
 (defn verbo-irregular
   "Análisis de una forma verbal irregular, o nil.

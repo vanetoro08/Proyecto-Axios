@@ -54,3 +54,31 @@
   (testing "Entrada vacía y texto en Ozh traen :fase y :tipo"
     (is (= :entrada-vacia (:tipo (try (n/normalizar "  ") nil (catch clojure.lang.ExceptionInfo e (ex-data e))))))
     (is (= :texto-ozh (:tipo (try (n/normalizar "ʔasur") nil (catch clojure.lang.ExceptionInfo e (ex-data e))))))))
+
+;; --- PP-47 (D-034): formas femeninas, "y una" y punto de miles ---
+
+(deftest test-numeros-femeninos
+  (testing "\"nave\" es femenino: doscientas, quinientas, veintiuna, veintiún"
+    (is (= "llegaron 200 naves." (:texto (n/normalizar "Llegaron doscientas naves."))))
+    (is (= "1500 naves" (:texto (n/normalizar "mil quinientas naves"))))
+    (is (= "900 naves" (:texto (n/normalizar "novecientas naves"))))
+    (is (= "21 naves" (:texto (n/normalizar "veintiuna naves"))))
+    (is (= "21 naves" (:texto (n/normalizar "veintiún naves"))))))
+
+(deftest test-un-una-despues-de-y
+  (testing "\"un\" y \"una\" valen 1 solo después de la y de un número"
+    (is (= "31 naves" (:texto (n/normalizar "treinta y una naves"))))
+    (is (= "31 mensajes" (:texto (n/normalizar "treinta y un mensajes"))))
+    (is (= "1001 naves" (:texto (n/normalizar "mil y una naves")))))
+  (testing "en cualquier otro lugar siguen siendo artículos"
+    (is (= "enviamos una nave." (:texto (n/normalizar "Enviamos una nave."))))
+    (is (= "paz y una nave" (:texto (n/normalizar "paz y una nave"))))
+    (is (= "un mensaje" (:texto (n/normalizar "un mensaje"))))))
+
+(deftest test-punto-de-miles
+  (testing "el punto separa los miles, como en el enunciado (9.999)"
+    (is (= "llegaron 9999 naves." (:texto (n/normalizar "Llegaron 9.999 naves."))))
+    (is (= "2015 naves" (:texto (n/normalizar "2.015 naves")))))
+  (testing "un punto que no separa miles queda igual"
+    (is (= "1.5 naves" (:texto (n/normalizar "1.5 naves"))))
+    (is (= "15." (:texto (n/normalizar "15."))))))

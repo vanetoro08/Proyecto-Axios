@@ -59,6 +59,19 @@ va como argumento (llega `?Cu?ndo` en vez de `¿Cuándo`) y el lexer la rechaza.
 
 Si la pregunta llega dañada, el programa lo avisa. En Linux basta con `export LANG=C.UTF-8`.
 
+### Interfaz gráfica
+
+```bash
+clojure -M:gui
+```
+
+Abre una ventana con las mismas cuatro órdenes en pestañas: Traducir (con una casilla para la
+traza), Historial, Palabra y Cargar señales, que abre un selector de archivos. La ventana no
+tiene lógica propia: usa el mismo pipeline y la misma BD que la consola, y muestra el mismo
+texto. Lo que se traduce en la ventana aparece en el historial de la consola y al revés. Como
+la pregunta se escribe en la ventana y no pasa por la consola, las tildes, la ñ y los signos
+llegan completos en cualquier sistema. Usa Swing, que viene con Java (bitácora D-033).
+
 ## Cómo correr las pruebas
 
 ```bash
@@ -101,13 +114,15 @@ de una lengua junto con el resultado de la otra. Ver [el recorrido explicado](do
 | `src/axios/bd.clj` | SQLite: léxico, reglas, señales, historial, versiones | Vanessa | PP-29 a PP-33 |
 | `src/axios/carga.clj` | Orden cargar: revisa las palabras de cada señal nueva (D-030) | Vanessa | PP-31 |
 | `src/axios/core.clj` | Línea de comandos y modo traza | Vanessa | PP-34, PP-35 |
+| `src/axios/gui.clj` | Interfaz gráfica (bonus) | Vanessa | PP-46 |
 | `src/axios/pipeline.clj` | Conecta todas las fases | Todos (lidera Nicolas) | PP-36 |
 | `resources/bd/esquema.sql` | Tablas de la BD | Vanessa | PP-29 |
 | `resources/bd/manual_v07.sql` | Léxico y reglas del manual v0.7 | Vanessa | PP-29, PP-21 |
 | `resources/bd/morfologia.sql` | Terminaciones, irregulares y verbos sin objeto del español | Luisa, Vanessa | PP-16, PP-29 |
 | `resources/bd/vocabulario_es.sql` | Vocabulario español | Luisa | PP-14 |
 | `resources/bd/sin_traduccion.sql` | Palabras del español sin traducción que el corrector no cambia (D-028) | Vanessa | PP-42 |
-| `resources/bd/numeros_es.sql` | Números en letras del español (D-029) | Vanessa | PP-43 |
+| `resources/bd/numeros_es.sql` | Números en letras del español, también en femenino (D-029, D-034) | Vanessa | PP-43, PP-47 |
+| `resources/bd/pronombres_es.sql` | Persona y número de los pronombres del español (D-034) | Vanessa | PP-47 |
 | `test/` | Pruebas automáticas y pares de prueba | Jhojan | PP-24 |
 | `data/senales_semana1.txt` | Señales de la semana 1 (formato de Axios, D-002). Se cargan al crear la BD (D-025) | Vanessa | PP-41 |
 | `data/senales_semana2.txt` | Señales de la semana 2 y la corrección de *teka*. Entran con `cargar` | — | — |

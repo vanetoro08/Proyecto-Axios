@@ -14,9 +14,9 @@
   marca el pasado) y D-032 (\"ninguno\" después de un verbo negado).
 
   Aquí no hay vocabulario: las palabras y sus categorías vienen de la
-  morfología, y la lista de verbos sin objeto viene de la BD. Los mapas de
-  este archivo están indexados por concepto (las claves del árbol), igual que
-  persona-de-pronombre en la morfología."
+  morfología, y la lista de verbos sin objeto y el nombre de los pronombres en
+  los avisos vienen de la BD (D-020, D-034). Los mapas de este archivo están
+  indexados por concepto (las claves del árbol)."
   (:require [axios.bd :as bd]
             [axios.errores :as errores]))
 
@@ -69,15 +69,6 @@
 (def ^:private preposiciones-aceptadas
   "Solo la \"a\" de persona y la \"de\" de posesión (D-014)."
   #{:a :de})
-
-(def ^:private nombre-pronombre
-  "Cómo se escribe en español el sujeto deducido, solo para los avisos."
-  {[1 :singular] "yo"
-   [2 :singular] "usted"
-   [3 :singular] "él"
-   [1 :plural]   "nosotros"
-   [2 :plural]   "ustedes"
-   [3 :plural]   "ellos"})
 
 ;; ---------------------------------------------------------------------------
 ;; Ayudas para mirar los tokens
@@ -415,7 +406,7 @@
     {:sujeto {:tipo :pronombre :persona persona :numero numero :inferido? true}
      :aviso  (when avisar?
                (str "Se interpretó '" (:lexema verbo) "' como '"
-                    (nombre-pronombre [persona numero]) " " (:lexema verbo) "' (D-010)."))}))
+                    (bd/pronombre-para-aviso persona numero) " " (:lexema verbo) "' (D-010)."))}))
 
 (defn- resolver-tiempo
   "Verbos con dos lecturas sin tilde (D-023): envio = envío (yo) o envió (él).
@@ -467,7 +458,7 @@
     (let [persona (if pregunta? 2 3)]
       [(assoc frase :poseedor {:tipo :pronombre :persona persona :numero :plural})
        (conj avisos (str "Se interpretó '" lex "' como 'de "
-                         (nombre-pronombre [persona :plural]) "' (D-010)."))])
+                         (bd/pronombre-para-aviso persona :plural) "' (D-010)."))])
     [frase avisos]))
 
 (defn- limpiar
